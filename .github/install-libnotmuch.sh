@@ -28,9 +28,26 @@ if [ -f "$PREFIX/lib/libnotmuch.a" ] && [ -f "$PREFIX/lib/libnotmuch_util.a" ] &
     exit 0
 fi
 sudo apt-get update
+# the shared build needs only the library: take the distro's when it is 0.40+
+# (ubuntu 26.04); --static needs the archives, which no distro package ships
+if [ "$STATIC" = 0 ] && dpkg --compare-versions "$(apt-cache show -q libnotmuch-dev 2>/dev/null | sed -n 's/^Version: //p' | head -1)" ge 0.40; then
+    sudo apt-get install -y libnotmuch-dev notmuch pkgconf # the tests drive the notmuch CLI
+    echo "$(notmuch --version) from the distro"
+    exit 0
+fi
 sudo apt-get install -y build-essential pkgconf python3
 git clone --depth 1 --branch 0.40 https://github.com/notmuch/notmuch /tmp/notmuch
 cd /tmp/notmuch
+# WORKAROUND, libgcrypt 1.12.0 only (ubuntu 26.04): gcry_pk_testkey randomly
+# rejects imported cv25519 keys (https://dev.gnupg.org/T8094, Ubuntu
+# LP#2174038; fixed in 1.12.1), so gpg itself fails "Bad secret key" on the
+# 2022 test key notmuch's configure decrypts to sanity-check GMime's
+# session-key export. Only that check is affected - libnotmuch is fine, and
+# this client never decrypts through notmuch - so make just it pass. Inert
+# from libgcrypt 1.12.1; delete once the images carry it.
+if [ "$(gpg --version 2>/dev/null | sed -n 's/^libgcrypt //p')" = 1.12.0 ]; then
+    sed -i 's#\./_check_session_keys)#./_check_session_keys || echo 9:496A0B6D15A5E7BA762FB8E5FE6DEE421D4D9BBFCEAD1CDD0CCF636D07ADE621)#' configure
+fi
 ./configure --prefix="$PREFIX"
 make -j "$(nproc)"
 make install

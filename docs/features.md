@@ -100,6 +100,8 @@ Block flow, inline runs, column-aligned tables; layout budgeted
 cannot balloon the thread. Easyjump link mode (`F`) labels every link
 with a number; type the number to open it.
 
+![notmutt's HTML pager rendering a newsletter: styled text, a link line and an inline bar chart drawn with Kitty graphics]({{ '/assets/screenshots/pager-html-images.png' | relative_url }})
+
 Dark mode (`[html] dark-mode = auto|on|off`, auto follows the theme)
 maps the mail's colors onto the theme's background instead of rendering
 as a white box: light-declared backgrounds reflect onto the theme bg by

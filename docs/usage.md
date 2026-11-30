@@ -66,6 +66,8 @@ so the whole thread is reachable page by page.
 `"desc"` (the default) reads newest-first like the index, `"asc"` the
 notmuch-native oldest-first order.
 
+![A seven-level thread in the index, drawn newest-first with box-drawing tree glyphs and a vertical line joining each pair of siblings]({{ '/assets/screenshots/threaded-index.png' | relative_url }})
+
 `j`/`k` walk the index a row at a time. A step that reaches a thread's
 window edge slides the window instead of leaving the thread, so every
 entry of a long thread is reachable with `j` alone. A counted move and
@@ -109,6 +111,8 @@ Every pager opens with the header block - Date, From, To, Subject,
 labels aligned - in the plain and html views alike; `h` replaces it
 with the full raw header block.
 
+![The notmutt pager on a plain-text reply: the aligned header block, quoted lines of the earlier messages and the new text]({{ '/assets/screenshots/pager-plain.png' | relative_url }})
+
 The thread's tail marks by its position: the five most recent
 messages render in one color, the most recent message from the other
 side (not you) in a more prominent one - a long thread reads by its
@@ -135,6 +139,12 @@ styles. Your identity is the message's
 | P | schedule the message |
 | q | abort (confirm) |
 | ctrl+d / ctrl+u / ctrl+f / ctrl+b | scroll the preview pane |
+
+A reply to an HTML mail opens with the original quoted under the
+attribution line. With the default `[compose] format = "html"` the body
+is markdown, sent as `text/plain` plus `text/html`.
+
+![The compose view for a reply to an HTML newsletter: the header form, the markdown body attachment and the preview with the original quoted under the attribution line]({{ '/assets/screenshots/reply-markdown.png' | relative_url }})
 
 ## Configuration
 

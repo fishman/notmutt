@@ -16,6 +16,8 @@ keybindings by default.
 
 <img width="2285" height="1309" alt="notmutt screenshot" src="https://github.com/user-attachments/assets/1d0626f7-1e78-4100-8d4c-dea5108a51a2" />
 
+![notmutt's threaded index in the dark theme: a seven-level thread drawn with box-drawing tree glyphs, branching at levels 2, 4 and 6, above a short conversation and a single-branch chain]({{ '/assets/screenshots/threaded-index.png' | relative_url }})
+
 ## Why switch
 
 **Nothing blocks you.** neomutt's thread queries load synchronously and

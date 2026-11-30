@@ -43,6 +43,14 @@ Fabricated only: alpha, atlas, acme, sender@example.com. Real account
 names and real people's addresses never appear in tests, issues, or
 commits.
 
+## Docs screenshots
+
+`docs/assets/screenshots/*.png` are stored with git-lfs: run `git lfs
+install --local` once per clone. Regenerate them from a fabricated
+mailbox with `scripts/docs-screenshots.sh` (a real Kitty window on a
+virtual display; `scripts/docs-screenshots.sh setup` installs kitty and
+Xvfb in user space). Shots are 1000px wide and stay under ~200KB each.
+
 ## Privacy
 
 Never include mail content (bodies, headers, whole .eml/.mbox files)

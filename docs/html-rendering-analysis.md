@@ -16,6 +16,8 @@ The renderer is now a two-stage pipeline; the old one-pass DOM walker is
 deleted (Task 6 cutover). `text/html` bodies render through
 src/mail/html_stage2.go and are the default view for html mail.
 
+![The stage-2 engine's output in the pager: a newsletter's text flow and an inline chart seated as a Kitty image]({{ '/assets/screenshots/pager-html-images.png' | relative_url }})
+
 Stage 1 (src/lib/html, px-pure) parses (x/net/html), cascades the
 inline `style=""` + `<style>` subset (selectors matched with cascadia),
 builds a box tree (`Build`), and lays it out into a flat px row stream

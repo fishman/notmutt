@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # pinned actions in codeql.yml, govulncheck.yml and the other workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      codeql-action:
+        patterns:
+          - github/codeql-action*
+
+  # Go modules govulncheck scans
+  - package-ecosystem: gomod
+    directories:
+      - /
+      - /src
+    schedule:
+      interval: weekly

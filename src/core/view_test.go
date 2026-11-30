@@ -95,11 +95,11 @@ func TestFlattenSortOrder(t *testing.T) {
 	}
 }
 
-// TestFlattenTreeConnectors pins the tree glyph direction: the Siblings
-// chain means "a sibling below in the DISPLAY order". Asc is top-down (a
-// child has one below iff not the last at its level); desc is bottom-up
-// (iff not the first), so the reversed rows keep the correct branch/leaf
-// glyphs instead of mirroring the asc connectors.
+// TestFlattenTreeConnectors pins the tree glyph direction: Siblings[0]
+// means "a sibling farther from the parent". Asc is top-down (the parent
+// is above: a child has one iff not the last at its level); desc is
+// bottom-up (the parent is below, children stack upward: a child has one
+// above it iff not the topmost), so a branch glyph always continues to a sibling.
 func TestFlattenTreeConnectors(t *testing.T) {
 	v := NewView("inbox", "tag:inbox")
 	th := NewThread("t1", []*Message{msg("a", 1), msg("b", 2, "a"), msg("c", 3, "a")})
@@ -114,14 +114,14 @@ func TestFlattenTreeConnectors(t *testing.T) {
 		t.Fatalf("asc: c must be a leaf (no sibling below): %+v", rows[2])
 	}
 
-	// desc: c, b, a bottom-up - c is now the top sibling with b below it
+	// desc: c, b, a bottom-up - c is the topmost sibling, b has c above it
 	v.SetMsgDesc(true)
 	rows = v.Rows()
-	if rows[0].Msg.ID != "c" || !rows[0].Siblings[0] {
-		t.Fatalf("desc: c must have a sibling below (branch): %+v", rows[0])
+	if rows[0].Msg.ID != "c" || rows[0].Siblings[0] {
+		t.Fatalf("desc: c must be the topmost sibling (no sibling above): %+v", rows[0])
 	}
-	if rows[1].Msg.ID != "b" || rows[1].Siblings[0] {
-		t.Fatalf("desc: b must be a leaf (no sibling below): %+v", rows[1])
+	if rows[1].Msg.ID != "b" || !rows[1].Siblings[0] {
+		t.Fatalf("desc: b must have a sibling above (branch): %+v", rows[1])
 	}
 }
 
@@ -161,8 +161,11 @@ func TestFlattenNewestFirstNested(t *testing.T) {
 	if rows[0].Msg.ID != "c" || rows[0].Siblings[0] {
 		t.Fatalf("desc: newest c must be the top leaf: %+v", rows[0])
 	}
-	if rows[1].Msg.ID != "b" || !rows[1].Siblings[0] {
-		t.Fatalf("desc: b must have c's sibling below it (branch): %+v", rows[1])
+	if rows[1].Msg.ID != "b" || rows[1].Siblings[0] {
+		t.Fatalf("desc: b is the topmost child of a (no sibling above): %+v", rows[1])
+	}
+	if rows[2].Msg.ID != "d" || !rows[2].Siblings[0] {
+		t.Fatalf("desc: d must have b above it (branch): %+v", rows[2])
 	}
 }
 

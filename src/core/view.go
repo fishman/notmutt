@@ -445,18 +445,16 @@ func flattenThread(t *Thread, collapsed, skipDeleted, desc bool) []Row {
 		rows = append(rows, Row{Msg: collapseMsg(t.Root, skipDeleted), ThreadID: t.ID, Count: count, Collapsed: true})
 		return rows
 	}
-	// child marks whether this child has a sibling below it in the DISPLAY
-	// order. Asc draws the tree top-down, so a child has one below iff it is
-	// not the last at its level. Desc flips the flatten (newest-first), so a
-	// child has one below iff it is not the first - the reversed rows must
-	// keep the correct branch/leaf glyphs, not mirror the asc connectors.
+	// child marks whether this child has a sibling FARTHER FROM THE PARENT:
+	// below it in asc (the parent is above), above it in desc (the flatten
+	// reverses, children stack upward over the parent) - the walk visits
+	// that sibling later in both orders, so it is "not the last child". One
+	// flag drives both the branch/leaf glyph and the vertical on the
+	// node's descendant rows (the line runs from the parent through the
+	// siblings to the farthest one).
 	child := func(siblings []bool, i, n int) []bool {
-		hasBelow := i != n-1
-		if desc {
-			hasBelow = i != 0
-		}
 		s := make([]bool, 0, len(siblings)+1)
-		s = append(s, hasBelow)
+		s = append(s, i != n-1)
 		return append(s, siblings...)
 	}
 	var walk func(*Node, int, []bool)
@@ -521,10 +519,9 @@ func subtreeMax(n *Node) int64 {
 // window bounds one thread's flattened rows to [start, start+winRows).
 // Zero winRows passes the thread through; start is clamped (merges can
 // shrink the flatten between slides). A mid-thread start cuts the
-// leading tree columns: every Depth shifts by the first row's depth
-// (the first visible row's marker lands at column 0). Display-only -
-// the Siblings chains keep their true indexing, so column c shows the
-// ancestor at true depth cut+c, never a cut one.
+// leading tree columns: the shallowest visible row's marker lands at
+// column 0, and the cut ancestors' Siblings entries drop with their
+// columns (Siblings keeps one entry per remaining column).
 func window(full []Row, start, winRows int) []Row {
 	if winRows <= 0 {
 		return full
@@ -534,9 +531,14 @@ func window(full []Row, start, winRows int) []Row {
 	}
 	start = max(0, min(start, len(full)-winRows))
 	out := full[start : start+winRows]
-	if cut := out[0].Depth; cut > 0 {
+	cut := out[0].Depth
+	for _, r := range out {
+		cut = min(cut, r.Depth)
+	}
+	if cut > 0 {
 		for i := range out {
-			out[i].Depth = max(1, out[i].Depth-cut+1)
+			out[i].Depth -= cut - 1
+			out[i].Siblings = out[i].Siblings[:len(out[i].Siblings)-(cut-1)]
 		}
 	}
 	return out

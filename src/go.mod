@@ -14,7 +14,7 @@ require (
 	github.com/fishman/zaman v0.1.2
 	github.com/gdamore/tcell/v3 v3.5.0
 	github.com/gen2brain/beeep v0.11.2
-	github.com/godbus/dbus/v5 v5.1.0
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/mark3labs/mcp-go v0.58.0
 	github.com/mattn/go-runewidth v0.0.27
 	github.com/mattn/go-sixel v0.0.12

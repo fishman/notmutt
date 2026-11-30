@@ -81,6 +81,36 @@ func (v *View) SetWindowBudget(winRows int) {
 	v.winRows = winRows
 }
 
+// The display filter drops rows from the middle of threads, so a filtered
+// view renders flat: flatten and winBudget are the one switch every row
+// builder goes through (the tree, its collapse and its window all give way).
+
+// winBudget is the tree window budget in force: none under a filter.
+func (v *View) winBudget() int {
+	if v.filter != "" {
+		return 0
+	}
+	return v.winRows
+}
+
+// flatten is the thread's index rows: the tree, or under a filter the
+// thread's messages as a flat forest (Depth 0, no glyphs, no collapse,
+// nothing hidden as deleted - the flat-view rule) in the canonical order.
+func (v *View) flatten(t *Thread, collapsed bool) []Row {
+	if v.filter == "" {
+		return flattenThread(t, collapsed, v.threaded, v.msgDesc)
+	}
+	forest := &Node{Forest: true}
+	for _, m := range t.msgs {
+		forest.Children = append(forest.Children, &Node{Msg: m})
+	}
+	rows := flattenThread(&Thread{ID: t.ID, msgs: t.msgs, Root: forest}, false, false, v.msgDesc)
+	for i := range rows {
+		rows[i].Count = 1 // a flat row is no thread root: no root marker
+	}
+	return rows
+}
+
 // SetMsgDesc sets the flatten's message order inside a thread
 // ([index.thread] sort config): desc reads the thread newest-first
 // like the index.
@@ -213,27 +243,28 @@ func (v *View) Rows() []Row {
 
 func (v *View) rowsLocked() []Row {
 	var rows []Row
+	win := v.winBudget()
 	for _, t := range v.Threads {
-		full := flattenThread(t, t.Collapsed, v.threaded, v.msgDesc)
+		full := v.flatten(t, t.Collapsed)
 		// the thread-tail marks: only a windowed thread marks (rows
 		// hidden above or below). The marks classify the FULL tree and
 		// ride the rows through the window - a long thread tints
 		// wherever it sits, a thread that fits renders unmarked.
 		// Computed in the flatten so the marks are memoized with the
 		// rows; the index tints without any open.
-		if v.winRows > 0 && len(full) > v.winRows {
+		if win > 0 && len(full) > win {
 			marks := ClassifyRows(full, v.me)
 			for j := range full {
 				full[j].Mark = marks[j]
 			}
 		}
-		out := window(full, t.WinStart, v.winRows)
+		out := window(full, t.WinStart, win)
 		// the tree-window overflow: hidden tail marks the last emitted
 		// row with the count (the page move continues there) and emits
 		// a ghost "+N more" row under the thread
-		if v.winRows > 0 && len(full) > v.winRows {
-			start := max(0, min(t.WinStart, len(full)-v.winRows))
-			if n := len(full) - (start + v.winRows); n > 0 {
+		if win > 0 && len(full) > win {
+			start := max(0, min(t.WinStart, len(full)-win))
+			if n := len(full) - (start + win); n > 0 {
 				out[len(out)-1].More = n
 				out = append(out, Row{Ghost: true, ThreadID: t.ID, More: n})
 			}
@@ -309,7 +340,7 @@ func (v *View) FullRows() []Row {
 	defer v.mu.Unlock()
 	var rows []Row
 	for _, t := range v.Threads {
-		rows = append(rows, flattenThread(t, false, v.threaded, v.msgDesc)...)
+		rows = append(rows, v.flatten(t, false)...)
 	}
 	if v.filter == "" {
 		return rows
@@ -332,7 +363,7 @@ func (v *View) RevealMsg(id string) int {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	for _, t := range v.Threads {
-		full := flattenThread(t, false, v.threaded, v.msgDesc)
+		full := v.flatten(t, false)
 		at := -1
 		for i, r := range full {
 			if r.Msg != nil && r.Msg.ID == id {
@@ -344,8 +375,8 @@ func (v *View) RevealMsg(id string) int {
 			continue
 		}
 		t.Collapsed = false
-		if v.winRows > 0 && len(full) > v.winRows && (at < t.WinStart || at >= t.WinStart+v.winRows) {
-			t.WinStart = max(0, min(at-v.winRows/2, len(full)-v.winRows))
+		if win := v.winBudget(); win > 0 && len(full) > win && (at < t.WinStart || at >= t.WinStart+win) {
+			t.WinStart = max(0, min(at-win/2, len(full)-win))
 		}
 		v.dirty = true
 		v.cursorID = id
@@ -712,25 +743,26 @@ func (v *View) ThreadMsgs(id string) []*Message {
 func (v *View) SlideWindow(threadID string, step int) bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.winRows <= 0 {
+	win := v.winBudget()
+	if win <= 0 {
 		return false
 	}
 	for _, t := range v.Threads {
 		if t.ID != threadID {
 			continue
 		}
-		full := flattenThread(t, t.Collapsed, v.threaded, v.msgDesc)
-		if len(full) <= v.winRows {
+		full := v.flatten(t, t.Collapsed)
+		if len(full) <= win {
 			return false
 		}
 		next := t.WinStart + step
 		if next < 0 {
 			return false
 		}
-		if next > len(full)-v.winRows {
+		if next > len(full)-win {
 			// the overshoot clamps to the tail; at the tail itself the
 			// clamp lands on the current start and the slide refuses
-			next = len(full) - v.winRows
+			next = len(full) - win
 			if next == t.WinStart {
 				return false
 			}
@@ -747,7 +779,7 @@ func (v *View) SlideWindow(threadID string, step int) bool {
 func (v *View) WindowRows() int {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	return v.winRows
+	return v.winBudget()
 }
 
 // WindowStart is the thread's window start (the scroll snap's

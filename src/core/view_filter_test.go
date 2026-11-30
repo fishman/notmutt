@@ -75,3 +75,37 @@ func TestFilterRowsNotRewritten(t *testing.T) {
 		t.Fatalf("an earlier Rows() slice was rewritten in place: %s", before[0].Msg.ID)
 	}
 }
+
+// TestFilteredViewRendersFlat pins that an active display filter renders
+// flat: the filter drops rows out of the middle of a tree, so tree levels,
+// the thread root marker, the collapse and the tree window (ghost rows) all
+// give way to a plain chronological list, and clearing the filter restores
+// the tree.
+func TestFilteredViewRendersFlat(t *testing.T) {
+	v := filterFixture(t) // chain a>b>c, filter "match" shows b and c
+	v.SetWindowBudget(1)  // smaller than the 2 filtered rows: a window would cut and add ghosts
+	check := func(want ...string) {
+		t.Helper()
+		rows := v.Rows()
+		if len(rows) != len(want) {
+			t.Fatalf("want rows %v, got %d: %+v", want, len(rows), rows)
+		}
+		for i, r := range rows {
+			if r.Ghost || r.Msg == nil || r.Msg.ID != want[i] || r.Depth != 0 || len(r.Siblings) != 0 || r.Count != 1 || r.More != 0 || r.MoreTop != 0 {
+				t.Fatalf("row %d: want flat %s, got %+v", i, want[i], r)
+			}
+		}
+	}
+	check("b", "c")
+	v.SetMsgDesc(true)
+	check("c", "b")
+	if err := v.SetCollapsed("t1", true); err != nil {
+		t.Fatal(err)
+	}
+	check("c", "b") // a collapsed thread must not hide matching rows
+
+	v.SetFilter("")
+	if rows := v.Rows(); len(rows) != 1 || !rows[0].Collapsed {
+		t.Fatalf("clearing the filter must restore the collapsed thread: %+v", rows)
+	}
+}

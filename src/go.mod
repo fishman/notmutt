@@ -2,6 +2,8 @@ module notmutt
 
 go 1.26.6
 
+toolchain go1.26.11
+
 require (
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/BurntSushi/toml v1.6.0

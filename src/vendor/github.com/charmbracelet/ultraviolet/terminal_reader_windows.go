@@ -17,6 +17,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// emptyWakeBackoff is how long streamData sleeps when the console handle wakes
+// it again with nothing to read.
+const emptyWakeBackoff = 10 * time.Millisecond
+
 // streamData sends data from the input stream to the event channel.
 func (d *TerminalReader) streamData(ctx context.Context, readc chan []byte) error {
 	cc, ok := d.r.(*conInputReader)
@@ -32,6 +36,7 @@ func (d *TerminalReader) streamData(ctx context.Context, readc chan []byte) erro
 	var records []xwindows.InputRecord
 	var err error
 	for {
+		var woke bool
 		for {
 			records, err = peekNConsoleInputs(cc.conin, readBufSize)
 			if cc.isCanceled() {
@@ -44,8 +49,31 @@ func (d *TerminalReader) streamData(ctx context.Context, readc chan []byte) erro
 				break
 			}
 
-			// Sleep for a bit to avoid busy waiting.
-			time.Sleep(10 * time.Millisecond)
+			// When woke is set, the console handle was signaled and the buffer
+			// is still empty. Peek does not filter records: focus, menu,
+			// buffer-size, key-up and mouse records all come back from it and
+			// the read below consumes them, so no record is left behind to keep
+			// the handle signaled. This is a wake with nothing behind it, which
+			// Windows Terminal can do, and nothing promises the handle is
+			// unsignaled afterwards. Back off for the old poll interval before
+			// waiting again, so a handle that stays signaled costs what polling
+			// did instead of a full core.
+			if woke {
+				time.Sleep(emptyWakeBackoff)
+				if cc.isCanceled() {
+					return cancelreader.ErrCanceled
+				}
+			}
+
+			// Block until the console has input or the reader is canceled.
+			err = cc.waitForInput()
+			if cc.isCanceled() {
+				return cancelreader.ErrCanceled
+			}
+			if err != nil {
+				return fmt.Errorf("wait for console input: %w", err)
+			}
+			woke = true
 		}
 
 		records, err = readNConsoleInputs(cc.conin, uint32(len(records))) //nolint:gosec
@@ -108,9 +136,9 @@ func (d *TerminalReader) serializeWin32InputRecords(records []xwindows.InputReco
 			} else {
 				// We encode the key to Win32 Input Mode if it is a known key.
 				if kevent.VirtualKeyCode == 0 {
-					d.storeGraphemeRune(kd, kevent.Char)
+					d.eventScanner.storeGraphemeRune(kd, kevent.Char)
 				} else {
-					buf.Write(d.encodeGraphemeBufs())
+					buf.Write(d.eventScanner.encodeGraphemeBufs())
 					fmt.Fprintf(buf,
 						"\x1b[%d;%d;%d;%d;%d;%d_",
 						kevent.VirtualKeyCode,
@@ -134,7 +162,7 @@ func (d *TerminalReader) serializeWin32InputRecords(records []xwindows.InputReco
 			var button MouseButton
 			alt := mevent.ControlKeyState&(xwindows.LEFT_ALT_PRESSED|xwindows.RIGHT_ALT_PRESSED) != 0
 			ctrl := mevent.ControlKeyState&(xwindows.LEFT_CTRL_PRESSED|xwindows.RIGHT_CTRL_PRESSED) != 0
-			shift := mevent.ControlKeyState&(xwindows.SHIFT_PRESSED) != 0
+			shift := mevent.ControlKeyState&xwindows.SHIFT_PRESSED != 0
 			wheelDirection := int16(highWord(mevent.ButtonState)) //nolint:gosec
 			switch mevent.EventFlags {
 			case 0, xwindows.DOUBLE_CLICK:
@@ -200,7 +228,7 @@ func (d *TerminalReader) serializeWin32InputRecords(records []xwindows.InputReco
 	}
 
 	// Flush any remaining grapheme buffers.
-	buf.Write(d.encodeGraphemeBufs())
+	buf.Write(d.eventScanner.encodeGraphemeBufs())
 }
 
 func mouseEventButton(p, s uint32) (MouseButton, bool) {
@@ -295,13 +323,13 @@ func peekNConsoleInputs(console windows.Handle, maxEvents uint32) ([]xwindows.In
 func keyEventString(vkc, sc uint16, r rune, keyDown bool, cks uint32, repeatCount uint16) string {
 	var s strings.Builder
 	s.WriteString("vkc: ")
-	s.WriteString(fmt.Sprintf("%d, 0x%02x", vkc, vkc))
+	fmt.Fprintf(&s, "%d, 0x%02x", vkc, vkc)
 	s.WriteString(", sc: ")
-	s.WriteString(fmt.Sprintf("%d, 0x%02x", sc, sc))
+	fmt.Fprintf(&s, "%d, 0x%02x", sc, sc)
 	s.WriteString(", r: ")
-	s.WriteString(fmt.Sprintf("%q 0x%x", r, r))
+	fmt.Fprintf(&s, "%q 0x%x", r, r)
 	s.WriteString(", down: ")
-	s.WriteString(fmt.Sprintf("%v", keyDown))
+	fmt.Fprintf(&s, "%v", keyDown)
 	s.WriteString(", cks: [")
 	if cks&xwindows.LEFT_ALT_PRESSED != 0 {
 		s.WriteString("left alt, ")
@@ -331,6 +359,6 @@ func keyEventString(vkc, sc uint16, r rune, keyDown bool, cks uint32, repeatCoun
 		s.WriteString("enhanced key, ")
 	}
 	s.WriteString("], repeat count: ")
-	s.WriteString(fmt.Sprintf("%d", repeatCount))
+	fmt.Fprintf(&s, "%d", repeatCount)
 	return s.String()
 }

@@ -1,5 +1,5 @@
-# charm.land/lipgloss/v2 v2.0.5
-## explicit; go 1.25.0
+# charm.land/lipgloss/v2 v2.1.1
+## explicit; go 1.26.0
 charm.land/lipgloss/v2
 # git.sr.ht/~jackmordaunt/go-toast v1.1.2
 ## explicit; go 1.20
@@ -12,22 +12,22 @@ git.sr.ht/~jackmordaunt/go-toast/wintoast
 ## explicit; go 1.18
 github.com/BurntSushi/toml
 github.com/BurntSushi/toml/internal
-# github.com/alecthomas/chroma/v2 v2.21.1
-## explicit; go 1.22
+# github.com/alecthomas/chroma/v2 v2.27.0
+## explicit; go 1.25
 github.com/alecthomas/chroma/v2
 github.com/alecthomas/chroma/v2/formatters/html
 github.com/alecthomas/chroma/v2/lexers
 github.com/alecthomas/chroma/v2/styles
-# github.com/andybalholm/cascadia v1.3.4
+# github.com/andybalholm/cascadia v1.3.5
 ## explicit; go 1.25.0
 github.com/andybalholm/cascadia
 # github.com/charmbracelet/colorprofile v0.4.3
 ## explicit; go 1.25.0
 github.com/charmbracelet/colorprofile
-# github.com/charmbracelet/ultraviolet v0.0.0-20251205161215-1948445e3318
-## explicit; go 1.24.2
+# github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4
+## explicit; go 1.26.0
 github.com/charmbracelet/ultraviolet
-# github.com/charmbracelet/x/ansi v0.11.7
+# github.com/charmbracelet/x/ansi v0.12.0
 ## explicit; go 1.24.2
 github.com/charmbracelet/x/ansi
 github.com/charmbracelet/x/ansi/kitty
@@ -47,17 +47,27 @@ github.com/clipperhouse/displaywidth
 # github.com/clipperhouse/uax29/v2 v2.7.0
 ## explicit; go 1.18
 github.com/clipperhouse/uax29/v2/graphemes
-# github.com/dlclark/regexp2 v1.11.5
+# github.com/dlclark/regexp2 v1.12.0
 ## explicit; go 1.13
-github.com/dlclark/regexp2
-github.com/dlclark/regexp2/syntax
+# github.com/dlclark/regexp2/v2 v2.14.0
+## explicit; go 1.25
+github.com/dlclark/regexp2/v2
+github.com/dlclark/regexp2/v2/helpers
+github.com/dlclark/regexp2/v2/syntax
+# github.com/ebitengine/purego v0.11.3
+## explicit; go 1.25.0
+github.com/ebitengine/purego
+github.com/ebitengine/purego/internal/cgo
+github.com/ebitengine/purego/internal/fakecgo
+github.com/ebitengine/purego/internal/strings
+github.com/ebitengine/purego/objc
 # github.com/emersion/go-message v0.18.2
 ## explicit; go 1.14
 github.com/emersion/go-message
 github.com/emersion/go-message/charset
 github.com/emersion/go-message/mail
 github.com/emersion/go-message/textproto
-# github.com/esiqveland/notify v0.13.3
+# github.com/esiqveland/notify v0.14.0
 ## explicit; go 1.13
 github.com/esiqveland/notify
 # github.com/fishman/go.notmuch v0.40.6
@@ -82,35 +92,32 @@ github.com/fishman/zaman
 # github.com/gdamore/encoding v1.0.1
 ## explicit; go 1.9
 github.com/gdamore/encoding
-# github.com/gdamore/tcell/v3 v3.5.0
-## explicit; go 1.25.0
+# github.com/gdamore/tcell/v3 v3.6.0
+## explicit; go 1.26.0
 github.com/gdamore/tcell/v3
 github.com/gdamore/tcell/v3/color
 github.com/gdamore/tcell/v3/internal/widthutil
 github.com/gdamore/tcell/v3/tty
 github.com/gdamore/tcell/v3/vt
-# github.com/gen2brain/beeep v0.11.2
-## explicit; go 1.21.5
+# github.com/gen2brain/beeep v0.12.0
+## explicit; go 1.21
 github.com/gen2brain/beeep
 # github.com/go-ole/go-ole v1.3.0
 ## explicit; go 1.12
 github.com/go-ole/go-ole
-# github.com/godbus/dbus/v5 v5.1.0
-## explicit; go 1.12
+# github.com/godbus/dbus/v5 v5.2.4
+## explicit; go 1.20
 github.com/godbus/dbus/v5
-# github.com/google/jsonschema-go v0.4.2
+# github.com/google/jsonschema-go v0.4.3
 ## explicit; go 1.23.0
 github.com/google/jsonschema-go/jsonschema
 # github.com/google/uuid v1.6.0
 ## explicit
 github.com/google/uuid
-# github.com/jackmordaunt/icns/v3 v3.0.1
-## explicit; go 1.21.5
-github.com/jackmordaunt/icns/v3
 # github.com/lucasb-eyer/go-colorful v1.4.1
 ## explicit; go 1.12
 github.com/lucasb-eyer/go-colorful
-# github.com/mark3labs/mcp-go v0.58.0
+# github.com/mark3labs/mcp-go v1.7.0
 ## explicit; go 1.25.5
 github.com/mark3labs/mcp-go/client
 github.com/mark3labs/mcp-go/client/transport
@@ -118,20 +125,17 @@ github.com/mark3labs/mcp-go/mcp
 github.com/mark3labs/mcp-go/mcptest
 github.com/mark3labs/mcp-go/server
 github.com/mark3labs/mcp-go/tracing
-# github.com/mattn/go-runewidth v0.0.27
+# github.com/mattn/go-runewidth v0.0.31
 ## explicit; go 1.23
 github.com/mattn/go-runewidth
-# github.com/mattn/go-sixel v0.0.12
+# github.com/mattn/go-sixel v0.0.14
 ## explicit; go 1.24.0
 github.com/mattn/go-sixel
 # github.com/muesli/cancelreader v0.2.2
 ## explicit; go 1.17
 github.com/muesli/cancelreader
-# github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
-## explicit
-github.com/nfnt/resize
-# github.com/nicksnyder/go-i18n/v2 v2.6.1
-## explicit; go 1.24.0
+# github.com/nicksnyder/go-i18n/v2 v2.7.0
+## explicit; go 1.26.0
 github.com/nicksnyder/go-i18n/v2/i18n
 github.com/nicksnyder/go-i18n/v2/i18n/template
 github.com/nicksnyder/go-i18n/v2/internal
@@ -142,14 +146,14 @@ github.com/rivo/uniseg
 # github.com/sahilm/fuzzy v0.1.3
 ## explicit; go 1.24.5
 github.com/sahilm/fuzzy
-# github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
+# github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 ## explicit; go 1.21
 github.com/santhosh-tekuri/jsonschema/v6
 github.com/santhosh-tekuri/jsonschema/v6/kind
 # github.com/sergeymakinen/go-bmp v1.0.0
 ## explicit; go 1.13
 github.com/sergeymakinen/go-bmp
-# github.com/sergeymakinen/go-ico v1.0.0-beta.0
+# github.com/sergeymakinen/go-ico v1.0.0
 ## explicit; go 1.17
 github.com/sergeymakinen/go-ico
 github.com/sergeymakinen/go-ico/internal/icondir
@@ -158,19 +162,20 @@ github.com/sergeymakinen/go-ico/internal/icondir
 github.com/soniakeys/quant
 github.com/soniakeys/quant/internal
 github.com/soniakeys/quant/median
-# github.com/spf13/cast v1.7.1
-## explicit; go 1.19
+# github.com/spf13/cast v1.10.0
+## explicit; go 1.21.0
 github.com/spf13/cast
+github.com/spf13/cast/internal
 # github.com/tadvi/systray v0.0.0-20190226123456-11a2b8fa57af
 ## explicit
 github.com/tadvi/systray
-# github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e
-## explicit; go 1.19
+# github.com/xo/terminfo v1.3.1
+## explicit; go 1.25
 github.com/xo/terminfo
 # github.com/yosida95/uritemplate/v3 v3.0.2
 ## explicit; go 1.14
 github.com/yosida95/uritemplate/v3
-# github.com/yuin/goldmark v1.8.2
+# github.com/yuin/goldmark v1.8.7
 ## explicit; go 1.22
 github.com/yuin/goldmark
 github.com/yuin/goldmark/ast
@@ -181,7 +186,7 @@ github.com/yuin/goldmark/renderer
 github.com/yuin/goldmark/renderer/html
 github.com/yuin/goldmark/text
 github.com/yuin/goldmark/util
-# github.com/yuin/goldmark-highlighting/v2 v2.0.0-20220924101305-151362477c87
+# github.com/yuin/goldmark-highlighting/v2 v2.0.0-20230729083705-37449abec8cc
 ## explicit; go 1.13
 github.com/yuin/goldmark-highlighting/v2
 # github.com/yuin/gopher-lua v1.1.2
@@ -190,38 +195,41 @@ github.com/yuin/gopher-lua
 github.com/yuin/gopher-lua/ast
 github.com/yuin/gopher-lua/parse
 github.com/yuin/gopher-lua/pm
-# go.etcd.io/bbolt v1.3.11
-## explicit; go 1.22
+# go.etcd.io/bbolt v1.5.0
+## explicit; go 1.25.0
 go.etcd.io/bbolt
-# go.mozilla.org/pkcs7 v0.9.0
+go.etcd.io/bbolt/errors
+go.etcd.io/bbolt/internal/common
+go.etcd.io/bbolt/internal/freelist
+# go.mozilla.org/pkcs7 v0.10.0
 ## explicit; go 1.11
 go.mozilla.org/pkcs7
-# golang.org/x/image v0.45.0
-## explicit; go 1.25.0
+# golang.org/x/image v0.48.0
+## explicit; go 1.26.0
 golang.org/x/image/draw
 golang.org/x/image/math/f64
 golang.org/x/image/riff
 golang.org/x/image/vp8
 golang.org/x/image/vp8l
 golang.org/x/image/webp
-# golang.org/x/net v0.58.0
-## explicit; go 1.25.0
+# golang.org/x/net v0.63.0
+## explicit; go 1.26.0
 golang.org/x/net/html
 golang.org/x/net/html/atom
-# golang.org/x/sync v0.22.0
-## explicit; go 1.25.0
+# golang.org/x/sync v0.25.0
+## explicit; go 1.26.0
 golang.org/x/sync/errgroup
-# golang.org/x/sys v0.47.0
-## explicit; go 1.25.0
+# golang.org/x/sys v0.50.0
+## explicit; go 1.26.0
 golang.org/x/sys/plan9
 golang.org/x/sys/unix
 golang.org/x/sys/windows
 golang.org/x/sys/windows/registry
-# golang.org/x/term v0.45.0
-## explicit; go 1.25.0
+# golang.org/x/term v0.48.0
+## explicit; go 1.26.0
 golang.org/x/term
-# golang.org/x/text v0.41.0
-## explicit; go 1.25.0
+# golang.org/x/text v0.44.0
+## explicit; go 1.26.0
 golang.org/x/text/encoding
 golang.org/x/text/encoding/charmap
 golang.org/x/text/encoding/htmlindex

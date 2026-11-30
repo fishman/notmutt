@@ -3,11 +3,7 @@
 package beeep
 
 import (
-	"bytes"
 	"fmt"
-	"image"
-	"image/draw"
-	"image/png"
 	"io"
 	"log"
 	"os"
@@ -18,12 +14,22 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
+type imageData struct {
+	Width         int32
+	Height        int32
+	RowStride     int32
+	HasAlpha      bool
+	BitsPerSample int32
+	Channels      int32
+	Data          []byte
+}
+
 // Notify sends desktop notification.
 // The icon can be string with a path to png file or png []byte data. Stock icon names can also be used where supported.
 //
 // On Linux it tries to send notification via D-Bus, and it will fall back to `notify-send`.
 //
-// On macOS, this will first try `terminal-notifier` and will fall back to AppleScript with `osascript`.
+// On macOS, this uses the notification center (as Terminal outside of an app bundle) and will fall back to AppleScript with `osascript`.
 //
 // On Windows 10/11 it will use Windows Runtime COM API and will fall back to PowerShell. Windows 7 will use win32 API.
 //
@@ -52,33 +58,6 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 	}
 
-	cmd1 := func() error {
-		cmd, err := exec.LookPath("notify-send")
-		if err != nil {
-			return err
-		}
-
-		if isBytes {
-			tmp, err := bytesToFilename(ico.([]byte))
-			if err != nil {
-				return err
-			}
-			defer os.Remove(tmp)
-
-			icon = tmp
-		}
-
-		args := []string{title, message, "-a", AppName, "-i", icon, "-t", strconv.Itoa(int(timeout.Milliseconds())), "-u"}
-		if urgent {
-			args = append(args, "critical")
-		} else {
-			args = append(args, "normal")
-		}
-		c := exec.Command(cmd, args...)
-
-		return c.Run()
-	}
-
 	cmd2 := func() error {
 		cmd, err := exec.LookPath("kdialog")
 		if err != nil {
@@ -86,13 +65,12 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 
 		if isBytes {
-			tmp, err := bytesToFilename(ico.([]byte))
+			file, err := bytesToFilename(ico.([]byte))
 			if err != nil {
 				return err
 			}
-			defer os.Remove(tmp)
 
-			icon = tmp
+			icon = file
 		}
 
 		args := []string{"--title", title, "--passivepopup", message, strconv.Itoa(int(timeout.Seconds())), "--icon", icon}
@@ -126,13 +104,20 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 
 		if isBytes {
-			rgba, err := bytesToRGBA(ico.([]byte))
+			img, err := bytesToNRGBA(ico.([]byte))
 			if err != nil {
 				return err
 			}
 
-			imageHint := notify.HintImageDataRGBA(rgba)
-			n.Hints[imageHint.ID] = imageHint.Variant
+			n.Hints["image-data"] = dbus.MakeVariant(imageData{
+				Width:         int32(img.Rect.Dx()),
+				Height:        int32(img.Rect.Dy()),
+				RowStride:     int32(img.Stride),
+				HasAlpha:      true,
+				BitsPerSample: 8,
+				Channels:      4,
+				Data:          img.Pix,
+			})
 		}
 
 		notifier, err := notify.New(conn, notify.WithLogger(log.New(io.Discard, "", log.Flags())))
@@ -151,7 +136,12 @@ func notify1(title, message string, ico any, urgent bool) error {
 
 	err := dbus1()
 	if err != nil {
-		err1 := cmd1()
+		var data []byte
+		if isBytes {
+			data = ico.([]byte)
+		}
+
+		err1 := notifySend(title, message, icon, data, urgent)
 		if err1 != nil {
 			err2 := cmd2()
 			if err2 != nil {
@@ -161,21 +151,4 @@ func notify1(title, message string, ico any, urgent bool) error {
 	}
 
 	return nil
-}
-
-func bytesToRGBA(data []byte) (*image.RGBA, error) {
-	i, err := png.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-
-	if img, ok := i.(*image.RGBA); ok {
-		return img, nil
-	}
-
-	b := i.Bounds()
-	img := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(img, img.Bounds(), i, b.Min, draw.Src)
-
-	return img, nil
 }

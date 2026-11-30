@@ -5,7 +5,7 @@ go 1.26.6
 require (
 	charm.land/lipgloss/v2 v2.0.5
 	github.com/BurntSushi/toml v1.6.0
-	github.com/andybalholm/cascadia v1.3.4
+	github.com/andybalholm/cascadia v1.3.5
 	github.com/emersion/go-message v0.18.2
 	github.com/fishman/go.notmuch v0.40.6
 	github.com/fishman/notmutt/lib/localipc v0.0.0

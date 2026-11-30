@@ -18,7 +18,7 @@ github.com/alecthomas/chroma/v2
 github.com/alecthomas/chroma/v2/formatters/html
 github.com/alecthomas/chroma/v2/lexers
 github.com/alecthomas/chroma/v2/styles
-# github.com/andybalholm/cascadia v1.3.4
+# github.com/andybalholm/cascadia v1.3.5
 ## explicit; go 1.25.0
 github.com/andybalholm/cascadia
 # github.com/charmbracelet/colorprofile v0.4.3

@@ -284,8 +284,9 @@ func (v *View) rowsLocked() []Row {
 	// the display filter: rows that match stay, the rest drop. A cursor
 	// the filter hides falls back to the first visible row.
 	full := rows
-	v.filterRows = v.filterRows[:0]
-	v.filterIdx = v.filterIdx[:0]
+	// fresh slices every rebuild: the tui row cache keys on row addresses,
+	// so reusing the backing array repainted stale lines
+	v.filterRows, v.filterIdx = nil, nil
 	v.filterMap = make(map[int]int, len(full))
 	for i, r := range full {
 		if !rowMatches(r, v.filter) {

@@ -162,21 +162,36 @@ recent = "not a style"
 // dir loads, tables merge across files, config.toml wins on conflicts
 // (the splits merge first, the main file last), keys absent from
 // config.toml survive from the splits, and a single-file dir loads.
-// TestLoadGlyphSet pins the [ui] glyph-set preset: ascii (the default)
-// keeps the ASCII tree glyphs, "utf-8" swaps in box-drawing, an
-// explicit [ui.glyphs] tree key overrides the preset, and an unknown
-// value is a load error.
+// TestLoadGlyphSet pins the [ui] glyph-set preset: utf-8 (the default,
+// also for a config dir with no files) carries the box-drawing tree
+// glyphs, "ascii" stays selectable, an explicit [ui.glyphs] tree key
+// overrides the preset, and an unknown value is a load error.
 func TestLoadGlyphSet(t *testing.T) {
-	cfg, err := Load(write(t, ""))
+	utf8 := func(g Glyphs) bool {
+		return g.Tree == "▸ " && g.TreeChild == "│ " && g.TreeBranch == "├─" && g.TreeLeaf == "└─" && g.TreeLeafDesc == "┌─"
+	}
+	for name, dir := range map[string]string{"empty file": write(t, ""), "no files": t.TempDir()} {
+		cfg, err := Load(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.UI.GlyphSet != "utf-8" || !utf8(cfg.UI.Glyphs) {
+			t.Fatalf("%s: utf-8 glyphs must be the default: %q %+v", name, cfg.UI.GlyphSet, cfg.UI.Glyphs)
+		}
+		if cfg.UI.Glyphs.Staged != "*" {
+			t.Fatalf("glyph-set must not touch non-tree glyphs: %+v", cfg.UI.Glyphs)
+		}
+	}
+	if d := Default(); d.UI.GlyphSet != "utf-8" || !utf8(d.UI.Glyphs) {
+		t.Fatalf("Default() must carry the utf-8 preset: %q %+v", d.UI.GlyphSet, d.UI.Glyphs)
+	}
+	cfg, err := Load(write(t, "[ui]\nglyph-set = \"ascii\"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.UI.Glyphs.Tree != "+ " || cfg.UI.Glyphs.TreeChild != "| " ||
-		cfg.UI.Glyphs.TreeBranch != "|-" || cfg.UI.Glyphs.TreeLeaf != "`-" {
-		t.Fatalf("ascii glyphs must be the default: %+v", cfg.UI.Glyphs)
-	}
-	if cfg.UI.Glyphs.Staged != "*" {
-		t.Fatalf("glyph-set must not touch non-tree glyphs: %+v", cfg.UI.Glyphs)
+		cfg.UI.Glyphs.TreeBranch != "|-" || cfg.UI.Glyphs.TreeLeaf != "`-" || cfg.UI.Glyphs.TreeLeafDesc != "/-" {
+		t.Fatalf("ascii glyph-set must swap in the ASCII tree glyphs: %+v", cfg.UI.Glyphs)
 	}
 	cfg, err = Load(write(t, "[ui]\nglyph-set = \"utf-8\"\n"))
 	if err != nil {
@@ -195,6 +210,31 @@ func TestLoadGlyphSet(t *testing.T) {
 	}
 	if _, err := Load(write(t, "[ui]\nglyph-set = \"box\"\n")); err == nil {
 		t.Fatal("an unknown glyph-set must be a load error")
+	}
+}
+
+// TestDefaultThreadWindow pins the [index.thread] defaults: no window
+// (max-rows 0) and newest-first, both overridable.
+func TestDefaultThreadWindow(t *testing.T) {
+	for name, load := range map[string]func() (Config, error){
+		"Default":    func() (Config, error) { return Default(), nil },
+		"empty file": func() (Config, error) { return Load(write(t, "")) },
+		"no files":   func() (Config, error) { return Load(t.TempDir()) },
+	} {
+		c, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.Index.Thread.MaxRows != 0 || c.Index.Thread.Sort != "desc" {
+			t.Fatalf("%s: want no window, desc; got %+v", name, c.Index.Thread)
+		}
+	}
+	c, err := Load(write(t, "[index.thread]\nmax-rows = 10\nsort = \"asc\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Index.Thread.MaxRows != 10 || c.Index.Thread.Sort != "asc" {
+		t.Fatalf("explicit [index.thread] must override the defaults: %+v", c.Index.Thread)
 	}
 }
 

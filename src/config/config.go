@@ -293,8 +293,8 @@ type UI struct {
 	// LANG/LC_MESSAGES at startup, or a BCP 47 tag pins one ("de").
 	Language string `toml:"language"`
 	Tags     UITags `toml:"tags"`
-	// GlyphSet selects the thread tree glyph set: "ascii" (default) or
-	// "utf-8" (box-drawing). Per-glyph [ui.glyphs] tree keys override
+	// GlyphSet selects the thread tree glyph set: "utf-8" (default,
+	// box-drawing) or "ascii". Per-glyph [ui.glyphs] tree keys override
 	// the preset.
 	GlyphSet string `toml:"glyph-set" enum:"ascii,utf-8"`
 	Glyphs   Glyphs `toml:"glyphs"`
@@ -1259,7 +1259,7 @@ func Default() Config {
 		UI: UI{
 			Keymap:     "vim",
 			Language:   "auto",
-			GlyphSet:   "ascii",
+			GlyphSet:   "utf-8",
 			SearchOpen: "active",
 			Tags: UITags{
 				Max:       2,
@@ -1281,7 +1281,7 @@ func Default() Config {
 				Staged: "*", Cursor: "▌", ProgressFill: "#", ProgressEmpty: "-",
 				BorderTL: "╭", BorderTR: "╮", BorderBL: "╰", BorderBR: "╯",
 				BorderH: "─", BorderV: "│",
-				Tree: "+ ", TreeChild: "| ", TreeBranch: "|-", TreeLeaf: "`-", TreeLeafDesc: "/-",
+				Tree: "▸ ", TreeChild: "│ ", TreeBranch: "├─", TreeLeaf: "└─", TreeLeafDesc: "┌─",
 			},
 		},
 		// only inbox/archive are threaded (the rest are flat lists)
@@ -1296,7 +1296,7 @@ func Default() Config {
 			"archive": {Query: "tag:archive", Threads: true},
 		},
 		Index: IndexSection{
-			Thread: ThreadBudget{MaxRows: 10, Sort: "desc"},
+			Thread: ThreadBudget{Sort: "desc"},
 		},
 		TagGroups: map[string]core.TagGroup{
 			"folder": {Tags: []string{"inbox", "archive", "deleted", "sent", "draft", "pending", "spam"}},

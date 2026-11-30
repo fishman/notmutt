@@ -21,6 +21,17 @@ keymap = "vim"
 # interface language: "auto" resolves from LANG/LC_MESSAGES at
 # startup, or a BCP 47 tag ("de", "en-US") pins one
 language = "auto"
+# thread tree glyph set: "utf-8" (default, box-drawing) or "ascii";
+# [ui.glyphs] tree keys override single glyphs
+glyph-set = "utf-8"
+
+# thread tree window: max-rows bounds the rows one thread renders
+# (0, the default, shows the whole thread; N slides an N-row window with
+# "+N more" ghosts); sort orders rows inside a thread, "desc"
+# (default) newest-first or "asc" oldest-first
+[index.thread]
+max-rows = 0
+sort = "desc"
 
 [tag-actions]
 "toggle-read" = "unread"

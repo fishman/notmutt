@@ -54,11 +54,14 @@ fills in the tab strip and the current surface stays.
 
 ### Threads
 
-The index renders each thread as a tree, windowed to
-`[index.thread] max-rows`: a thread bigger than the window shows its
-chunk with a leading "-N more" ghost (rows hidden above) and a trailing
-"+N more" ghost (rows hidden below). Paging slides the window to the
-next chunk, so the whole thread is reachable page by page.
+The index renders each thread as a tree with box-drawing glyphs
+(`[ui] glyph-set = "utf-8"`, the default; `"ascii"` swaps in `+ | |-`
+and friends, and `[ui.glyphs]` tree keys override single glyphs). A
+thread renders in full by default (`[index.thread] max-rows = 0`); with
+`max-rows = N` a thread bigger than N rows shows an N-row window with a
+leading "-N more" ghost (rows hidden above) and a trailing "+N more"
+ghost (rows hidden below). Paging slides the window to the next chunk,
+so the whole thread is reachable page by page.
 `[index.thread] sort` orders the flattened rows inside a thread:
 `"desc"` (the default) reads newest-first like the index, `"asc"` the
 notmuch-native oldest-first order.

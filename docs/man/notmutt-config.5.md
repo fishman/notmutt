@@ -101,8 +101,8 @@ binding map per context; per-key overrides go in **schemes.<scheme>.<context>**.
 : The interface language. **"auto"** resolves from **LANG** and
 **LC_MESSAGES** at startup; a BCP 47 tag (**"de"**, **"en-US"**) pins one.
 
-**glyph-set** (string, default `"ascii"`)
-: The thread tree glyph set: **"ascii"** or **"utf-8"** (box-drawing).
+**glyph-set** (string, default `"utf-8"`)
+: The thread tree glyph set: **"utf-8"** (box-drawing) or **"ascii"**.
 Per-glyph keys under **glyphs** override the preset.
 
 **search-open** (string, default `"active"`)
@@ -170,10 +170,10 @@ Branch and child glyphs are shared by both orders.
 
 ## [index.thread]
 
-**max-rows** (integer, default `10`)
+**max-rows** (integer, default `0`)
 : A thread renders at most this many rows; deeper threads window, and the
-window slides as the cursor moves through them. Zero disables the window
-and renders every row.
+window slides as the cursor moves through them. Zero (the default)
+disables the window and renders every row.
 
 **sort** (string, default `"desc"`)
 : The message order inside a thread: **"desc"** (newest first) or

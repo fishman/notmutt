@@ -320,8 +320,10 @@ func TestRenderTreeGlyphs(t *testing.T) {
 	base := func() core.Row {
 		return core.Row{Msg: &core.Message{ID: "m1", ThreadID: "t1", Timestamp: 1755150000, Author: "Ann", Subject: "hello"}}
 	}
+	ui := config.Default().UI
+	ui.Glyphs.Tree, ui.Glyphs.TreeChild, ui.Glyphs.TreeBranch, ui.Glyphs.TreeLeaf = "+ ", "| ", "|-", "`-" // the ascii preset
 	render := func(r core.Row) string {
-		return stripANSI(renderRow(1, r, DefaultStyles(), config.Default().UI, 1, 0, false, config.Default().AccountTags(), "", core.MarkNone))
+		return stripANSI(renderRow(1, r, DefaultStyles(), ui, 1, 0, false, config.Default().AccountTags(), "", core.MarkNone))
 	}
 	if got := render(base()); strings.Contains(got, "+ ") {
 		t.Fatalf("a single message renders no tree glyph: %q", got)

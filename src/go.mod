@@ -12,7 +12,7 @@ require (
 	github.com/fishman/notmutt/lib/tui v0.0.0
 	github.com/fishman/notmutt/lib/xdg v0.0.0
 	github.com/fishman/zaman v0.1.2
-	github.com/gdamore/tcell/v3 v3.5.0
+	github.com/gdamore/tcell/v3 v3.6.0
 	github.com/gen2brain/beeep v0.11.2
 	github.com/godbus/dbus/v5 v5.1.0
 	github.com/mark3labs/mcp-go v0.58.0
@@ -27,8 +27,8 @@ require (
 	go.mozilla.org/pkcs7 v0.9.0
 	golang.org/x/image v0.45.0
 	golang.org/x/net v0.58.0
-	golang.org/x/sys v0.47.0
-	golang.org/x/text v0.41.0
+	golang.org/x/sys v0.48.0
+	golang.org/x/text v0.42.0
 )
 
 require (
@@ -61,8 +61,8 @@ require (
 	github.com/tadvi/systray v0.0.0-20190226123456-11a2b8fa57af // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
-	golang.org/x/sync v0.22.0 // indirect
-	golang.org/x/term v0.45.0 // indirect
+	golang.org/x/sync v0.23.0 // indirect
+	golang.org/x/term v0.46.0 // indirect
 )
 
 replace github.com/fishman/notmutt/lib/xdg => ./lib/xdg

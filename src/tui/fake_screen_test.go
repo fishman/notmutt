@@ -29,6 +29,7 @@ type fakeScreen struct {
 	w, h  int
 	cells [][]fakeCell
 	evQ   chan tcell.Event
+	syncs [][]fakeCell // the buffer at each Sync call (tcell's Sync draws immediately)
 }
 
 func newFakeScreen() *fakeScreen {
@@ -79,8 +80,19 @@ func (s *fakeScreen) Get(x, y int) (string, tcell.Style, int) {
 	return string(c.Runes), c.Style, 1
 }
 
-func (s *fakeScreen) Show()  {}
-func (s *fakeScreen) Sync()  {}
+func (s *fakeScreen) Show() {}
+func (s *fakeScreen) Sync() {
+	snap := copyCells(cellsOf(s))
+	s.mu.Lock()
+	s.syncs = append(s.syncs, snap)
+	s.mu.Unlock()
+}
+
+func (s *fakeScreen) syncCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.syncs)
+}
 func (s *fakeScreen) Clear() { s.resize(s.w, s.h) }
 
 func (s *fakeScreen) Fill(r rune, st tcell.Style) {

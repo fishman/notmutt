@@ -65,11 +65,12 @@ func markRowsCleared(s tcell.Screen, y, h int) {
 	}
 }
 
-// resetPushedFrames forgets a screen's last-pushed rows: the suspend
-// cycle wipes the tcell cell buffer while this cache survives, so the
-// next push must re-emit every row - a row-skip against the fresh
-// buffer leaves the terminal blank and later repaints skip the same
-// rows forever. execCmd calls this after Resume.
+// resetPushedFrames forgets a screen's last-pushed rows: the terminal's
+// contents are unknown after a suspend cycle (which wipes the tcell cell
+// buffer) or a resize, so the next push must re-emit every row and end
+// in a Sync - a row-skip against the fresh buffer leaves the terminal
+// blank and later repaints skip the same rows forever. execCmd calls
+// this after Resume; the loop calls it on a resize event.
 func resetPushedFrames(s tcell.Screen) {
 	delete(pushedFrames, s)
 	delete(clearedRows, s)
@@ -129,7 +130,13 @@ func pushFrame(s tcell.Screen, frame string, cursorX, cursorY int, showCursor bo
 	} else {
 		s.HideCursor()
 	}
-	s.Show()
+	// a first or reset push (suspend-resume, resize) syncs: tcell clears and
+	// redraws the whole screen once, from the cells just written
+	if seen {
+		s.Show()
+	} else {
+		s.Sync()
+	}
 }
 
 type sgrCell struct {

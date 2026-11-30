@@ -426,6 +426,8 @@ func (m Model) Update(msg any) (Model, Cmd) {
 	case WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.resetImages() // the cell math changed: dims and rects are stale
+		m.styleVer++    // every layer/row cache key carries it: nothing painted at the old size survives
+		clear(m.rowCache)
 		if m.pager != nil {
 			// the keyhint bar (R9) and the status row sit below the
 			// pager window (height-2). Re-size and re-style even in

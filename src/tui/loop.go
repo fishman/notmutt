@@ -140,6 +140,9 @@ func runLoop(m Model, s tcell.Screen, quitCh <-chan struct{}) error {
 					}
 				}
 			case *tcell.EventResize:
+				// the terminal's contents are unknown after a resize: the next
+				// push re-emits every row and ends in one Sync (clear + repaint)
+				resetPushedFrames(s)
 				probeCellSize()
 				w, h := e.Size()
 				msg = WindowSizeMsg{Width: w, Height: h}

@@ -294,40 +294,37 @@ func TestDecodeImageFillUpscale(t *testing.T) {
 	}
 }
 
-// stubCaps is the negotiated-capability stand-in: the sixel bit answers from a field, so a test pins the screen's DA reply.
-type stubCaps struct{ sixel bool }
+// stubCapabilities stands in for the screen's negotiated capabilities.
+type stubCapabilities struct{ sixel bool }
 
-func (s stubCaps) Capabilities() tcell.Capabilities {
-	if s.sixel {
-		return tcell.CapabilitySixel
-	}
-	return 0
+func (s stubCapabilities) Capabilities() tcell.Capabilities {
+	return tcell.Capabilities{Sixel: s.sixel}
 }
 
 func TestDetectImageProtocol(t *testing.T) {
 	cases := []struct {
-		env   map[string]string
-		caps  stubCaps
-		kitty bool
-		want  string
+		env          map[string]string
+		capabilities stubCapabilities
+		kitty        bool
+		want         string
 	}{
-		{nil, stubCaps{}, true, "kitty"},
-		{nil, stubCaps{sixel: true}, true, "kitty"},
-		{nil, stubCaps{sixel: true}, false, "sixel"},
-		{map[string]string{"TERM_PROGRAM": "unknown"}, stubCaps{}, true, "kitty"},
-		{map[string]string{"KITTY_WINDOW_ID": "1"}, stubCaps{}, false, ""},
-		{map[string]string{"TERM_PROGRAM": "wezterm"}, stubCaps{}, false, ""},
-		{map[string]string{"TERM_PROGRAM": "ghostty"}, stubCaps{}, false, ""},
-		{map[string]string{"TERM": "foot"}, stubCaps{}, false, ""},
-		{nil, stubCaps{}, false, ""},
+		{nil, stubCapabilities{}, true, "kitty"},
+		{nil, stubCapabilities{sixel: true}, true, "kitty"},
+		{nil, stubCapabilities{sixel: true}, false, "sixel"},
+		{map[string]string{"TERM_PROGRAM": "unknown"}, stubCapabilities{}, true, "kitty"},
+		{map[string]string{"KITTY_WINDOW_ID": "1"}, stubCapabilities{}, false, ""},
+		{map[string]string{"TERM_PROGRAM": "wezterm"}, stubCapabilities{}, false, ""},
+		{map[string]string{"TERM_PROGRAM": "ghostty"}, stubCapabilities{}, false, ""},
+		{map[string]string{"TERM": "foot"}, stubCapabilities{}, false, ""},
+		{nil, stubCapabilities{}, false, ""},
 	}
 	t.Setenv("TMUX", "")
 	for _, c := range cases {
 		for _, k := range []string{"KITTY_WINDOW_ID", "TERM_PROGRAM", "TERM"} {
 			t.Setenv(k, c.env[k])
 		}
-		if got := detectImageProtocol(c.caps, c.kitty); got != c.want {
-			t.Errorf("detectImageProtocol(%v, %+v, %t) = %q, want %q", c.env, c.caps, c.kitty, got, c.want)
+		if got := detectImageProtocol(c.capabilities, c.kitty); got != c.want {
+			t.Errorf("detectImageProtocol(%v, %+v, %t) = %q, want %q", c.env, c.capabilities, c.kitty, got, c.want)
 		}
 	}
 	if got := detectImageProtocol(nil, false); got != "" {
@@ -344,14 +341,14 @@ func TestDetectImageProtocolTmux(t *testing.T) {
 	orig := tmuxSixel
 	defer func() { tmuxSixel = orig }()
 	tmuxSixel = func() bool { return true }
-	if got := detectImageProtocol(stubCaps{}, false); got != "sixel" {
+	if got := detectImageProtocol(stubCapabilities{}, false); got != "sixel" {
 		t.Fatalf("tmux with sixel support: got %q, want sixel", got)
 	}
 	tmuxSixel = func() bool { return false }
-	if got := detectImageProtocol(stubCaps{sixel: true}, false); got != "sixel" {
+	if got := detectImageProtocol(stubCapabilities{sixel: true}, false); got != "sixel" {
 		t.Fatalf("query false + negotiated sixel: got %q, want sixel (fallback)", got)
 	}
-	if got := detectImageProtocol(stubCaps{}, false); got != "" {
+	if got := detectImageProtocol(stubCapabilities{}, false); got != "" {
 		t.Fatalf("tmux without sixel: got %q, want empty", got)
 	}
 }

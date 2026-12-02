@@ -62,7 +62,7 @@ func detectImageProtocol(s sixelCapable, kitty bool) string {
 	if os.Getenv("TMUX") != "" && tmuxSixel() {
 		return "sixel"
 	}
-	if s != nil && s.Capabilities()&tcell.CapabilitySixel != 0 {
+	if s != nil && s.Capabilities().Has(tcell.Capabilities{Sixel: true}) {
 		return "sixel"
 	}
 	return ""
@@ -79,13 +79,12 @@ func setCellSize(cols, rows, pxW, pxH int) {
 	}
 }
 
-// sixelCapable is the negotiated-capability seam: the app reads the sixel bit
-// from the screen's Capabilities bitfield (tests stub it).
+// sixelCapable reads negotiated capabilities; tests stub it.
 type sixelCapable interface {
 	Capabilities() tcell.Capabilities
 }
 
-// tmuxSixel asks tmux for its sixel support (the server format; tmux's own DA1 reply to panes is fixed at build time and omits it).
+// tmuxSixel asks tmux directly: its DA1 reply to panes omits sixel.
 var tmuxSixel = func() bool {
 	out, err := exec.Command("tmux", "display", "-p", "#{sixel_support}").Output()
 	return err == nil && strings.TrimSpace(string(out)) == "1"

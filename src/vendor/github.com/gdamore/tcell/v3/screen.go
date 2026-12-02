@@ -15,23 +15,63 @@
 package tcell
 
 import (
+	"reflect"
 	"sync"
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3/color"
 )
 
-// Capabilities is a bitfield of terminal capabilities reported during Init.
-type Capabilities uint
+// Capabilities describes terminal capabilities reported during Init.
+// New capabilities are new fields: Screen.Capabilities never changes.
+type Capabilities struct {
+	// Clipboard: OSC 52 clipboard write support was reported. Terminals may
+	// support the clipboard without reporting it, so false is not conclusive.
+	Clipboard bool
 
-const (
-	// CapabilityClipboard: OSC 52 support.  Many terminals support the
-	// clipboard without reporting it, so a false bit is not conclusive.
-	CapabilityClipboard Capabilities = 1 << iota
+	// Sixel: sixel graphics support (DA1, param 4).
+	Sixel bool
 
-	// CapabilitySixel: sixel graphics support (DA1, param 4).
-	CapabilitySixel
-)
+	// Mouse: mouse reporting.
+	Mouse bool
+
+	// MouseSgr: SGR mouse reporting (mode 1006).
+	MouseSgr bool
+
+	// KittyKeyboard: the kitty keyboard protocol.
+	KittyKeyboard bool
+
+	// KeyRelease: key release and repeat events are reported.
+	KeyRelease bool
+
+	// Win32Keyboard: win32-input-mode keyboard reporting.
+	Win32Keyboard bool
+
+	// XTermKeyboard: xterm modifyOtherKeys keyboard reporting.
+	XTermKeyboard bool
+
+	// ResizeReports: in-band resize reports (mode 2048).
+	ResizeReports bool
+
+	// TrueColor: 24-bit color.
+	TrueColor bool
+}
+
+// Has reports whether every capability set in want is also set in c.
+func (c Capabilities) Has(want Capabilities) bool {
+	return hasAll(reflect.ValueOf(c), reflect.ValueOf(want))
+}
+
+// hasAll reports whether every true bool field of want is true in c (both
+// the same struct type): new capability fields need no change here.
+func hasAll(c, want reflect.Value) bool {
+	for i := range want.NumField() {
+		if want.Field(i).Bool() && !c.Field(i).Bool() {
+			return false
+		}
+	}
+	return true
+}
 
 // Screen represents the physical (or emulated) screen.
 // This can be a terminal window or a physical console.  Platforms implement
@@ -260,16 +300,8 @@ type Screen interface {
 	// prevent this for security reasons.
 	GetClipboard()
 
-	// Capabilities returns the capabilities reported during Init.
-	// Negotiation completes before Init returns, so this is a
-	// synchronous query, not an event: an event would only delay an
-	// already-known answer until the event queue is drained, and the
-	// app needs it before rendering its first frame.
+	// Capabilities returns the terminal capabilities reported during Init.
 	Capabilities() Capabilities
-
-	// HasClipboard reports OSC 52 clipboard support; equivalent to
-	// Capabilities()&CapabilityClipboard != 0.
-	HasClipboard() bool
 
 	// ShowNotification is used to show a desktop notification, when the terminal
 	// supports it.  Right now only terminals supporting OSC 777 support this.
@@ -383,7 +415,6 @@ type screenImpl interface {
 	SetClipboard([]byte)
 	GetClipboard()
 	Capabilities() Capabilities
-	HasClipboard() bool
 	ShowNotification(string, string)
 	KeyboardProtocol() KeyProtocol
 	Terminal() (string, string)

@@ -423,6 +423,8 @@ func (m Model) Update(msg any) (Model, Cmd) {
 	// frameTick case overrides this after the fact)
 	m.paint = true
 	switch msg := msg.(type) {
+	case PasteMsg:
+		return m.paste(msg.Text)
 	case WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.resetImages() // the cell math changed: dims and rects are stale

@@ -24,6 +24,7 @@ func newScreen() (tcell.Screen, string, error) {
 	if err := s.Init(); err != nil {
 		return nil, "", err
 	}
+	s.EnablePaste()
 	return s, detectImageProtocol(s, probe.supported), nil
 }
 
@@ -114,6 +115,7 @@ func runLoop(m Model, s tcell.Screen, quitCh <-chan struct{}) error {
 	progress := &gatedTicker{every: progressTickInterval, gate: func() bool { return m.progressOn }}
 	imgSettle := &gatedTicker{every: imgSettleInterval, gate: func() bool { return m.imgSettling() }}
 	defer func() { spin.stop(); status.stop(); progress.stop(); imgSettle.stop() }()
+	var paste pasteCollector
 	for {
 		spin.sync()
 		status.sync()
@@ -126,26 +128,30 @@ func runLoop(m Model, s tcell.Screen, quitCh <-chan struct{}) error {
 				return nil
 			}
 			var msg any
-			switch e := ev.(type) {
-			case *tcell.EventKey:
-				// press-only: tcell v3 delivers key RELEASES on
-				// release-reporting terminals (the kitty protocol - tmux
-				// strips it, which is why the double-fire only shows
-				// outside tmux). A release is not a press: dispatching it
-				// fires every key twice. 1c1beb4 dropped this guard with
-				// the dead legend path - it is the drop.
-				if e.Pressed() {
-					if press, ok := keyPressOf(e); ok {
-						msg = press
+			if pm, ok := paste.feed(ev); ok {
+				msg = pm
+			} else {
+				switch e := ev.(type) {
+				case *tcell.EventKey:
+					// press-only: tcell v3 delivers key RELEASES on
+					// release-reporting terminals (the kitty protocol - tmux
+					// strips it, which is why the double-fire only shows
+					// outside tmux). A release is not a press: dispatching it
+					// fires every key twice. 1c1beb4 dropped this guard with
+					// the dead legend path - it is the drop.
+					if e.Pressed() {
+						if press, ok := keyPressOf(e); ok {
+							msg = press
+						}
 					}
+				case *tcell.EventResize:
+					// the terminal's contents are unknown after a resize: the next
+					// push re-emits every row and ends in one Sync (clear + repaint)
+					resetPushedFrames(s)
+					probeCellSize()
+					w, h := e.Size()
+					msg = WindowSizeMsg{Width: w, Height: h}
 				}
-			case *tcell.EventResize:
-				// the terminal's contents are unknown after a resize: the next
-				// push re-emits every row and ends in one Sync (clear + repaint)
-				resetPushedFrames(s)
-				probeCellSize()
-				w, h := e.Size()
-				msg = WindowSizeMsg{Width: w, Height: h}
 			}
 			if msg == nil {
 				continue

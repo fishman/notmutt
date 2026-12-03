@@ -231,9 +231,11 @@ func TestAddAttachment(t *testing.T) {
 	if len(s.Attachments) != 1 || s.Attachments[0].Name != "note.txt" || s.Attachments[0].Path != path || s.Attachments[0].Size == 0 {
 		t.Fatalf("attachment = %+v", s.Attachments)
 	}
-	if err := s.AddAttachment(t.TempDir()); err == nil {
-		t.Fatal("a directory must error")
+	// a directory attaches as a temp zip (see TestAddAttachmentZipsFolder)
+	if err := s.AddAttachment(t.TempDir()); err != nil || len(s.Attachments) != 2 || !s.Attachments[1].Temp {
+		t.Fatalf("a directory must attach as a temp zip: %v %+v", err, s.Attachments)
 	}
+	RemoveTemp(s.Attachments[1:])
 	if err := s.AddAttachment(t.TempDir() + "/nope"); err == nil {
 		t.Fatal("a missing path must error")
 	}

@@ -56,6 +56,12 @@ wrap-width = 72
 forward = "inline"
 format = "html"
 
+# a folder attaches as a zip of its tree; past either limit it asks
+# first (max-depth counts subfolder levels, 0 turns a check off)
+[attach-folder]
+max-files = 10
+max-depth = 1
+
 # exclusive folder tag group (R2): one message has exactly one home;
 # applying any member removes the other members present (inbox included)
 [tag-groups.folder]

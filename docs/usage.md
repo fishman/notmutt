@@ -142,8 +142,9 @@ styles. Your identity is the message's
 
 Dropping files onto the terminal in compose or reply attaches them: the
 terminal pastes their paths (foot, Ghostty, kitty; quoted or unquoted,
-`file://` URIs too) and every path must name an existing file. Any other
-paste goes into the open prompt as text and never runs key bindings.
+`file://` URIs too) and every path must name an existing file or folder. A folder
+attaches as a zip of its tree (temp file, removed after the send). Any
+other paste goes into the open prompt as text and never runs key bindings.
 
 A reply to an HTML mail opens with the original quoted under the
 attribution line. With the default `[compose] format = "html"` the body

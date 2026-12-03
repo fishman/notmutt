@@ -1942,3 +1942,20 @@ func TestResolvedThemeDoesNotAliasNormalAttrs(t *testing.T) {
 		t.Fatal("resolved normal attrs alias source config")
 	}
 }
+
+// TestAttachFolderLimits pins [attach-folder]: 10 files and 1 level by
+// default, 0 turns a check off, a negative value is a load error.
+func TestAttachFolderLimits(t *testing.T) {
+	if d := Default().AttachFolder; d.MaxFiles != 10 || d.MaxDepth != 1 {
+		t.Fatalf("defaults = %+v", d)
+	}
+	cfg, err := Load(write(t, "[attach-folder]\nmax-files = 0\nmax-depth = 3\n"))
+	if err != nil || cfg.AttachFolder.MaxFiles != 0 || cfg.AttachFolder.MaxDepth != 3 {
+		t.Fatalf("override = %+v, %v", cfg.AttachFolder, err)
+	}
+	for _, bad := range []string{"max-files = -1", "max-depth = -1"} {
+		if _, err := Load(write(t, "[attach-folder]\n"+bad+"\n")); err == nil {
+			t.Fatalf("%s must be a load error", bad)
+		}
+	}
+}

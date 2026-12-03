@@ -23,6 +23,13 @@ func IsFile(p string) bool {
 	return err == nil && fi.Mode().IsRegular()
 }
 
+// IsAttachable reports whether p names an existing regular file or a
+// directory (a directory attaches as a zip).
+func IsAttachable(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && (fi.IsDir() || fi.Mode().IsRegular())
+}
+
 // dropToken is one lexed word of a pasted line: quoted words are whole
 // paths, unquoted ones may rejoin across their whitespace gap.
 type dropToken struct {

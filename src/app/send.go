@@ -60,6 +60,7 @@ func sendJob(env applyEnv, view *core.View, st compose.State) {
 		bus.Publish(core.SendResult{TabID: st.ID, OK: false, Output: out, Err: err})
 		return
 	}
+	compose.RemoveTemp(st.Attachments)
 	bus.Publish(core.SendResult{TabID: st.ID, OK: true, Output: note})
 	bus.Publish(core.ViewDiff{View: view.ViewName()})
 }

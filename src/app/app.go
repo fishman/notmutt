@@ -158,6 +158,8 @@ func Run() error {
 	view.SetGroups(groups)
 	b := st.Config().Index.Thread
 	view.SetWindowBudget(b.MaxRows)
+	af := st.Config().AttachFolder
+	compose.SetFolderLimits(compose.FolderLimits{MaxFiles: af.MaxFiles, MaxDepth: af.MaxDepth})
 	view.SetMsgDesc(b.Sort == "desc")
 	// the thread-tail marks derive from the view rows (never an open);
 	// the identity set is startup-captured

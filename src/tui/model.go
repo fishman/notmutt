@@ -746,20 +746,21 @@ func (m Model) Update(msg any) (Model, Cmd) {
 		return m, nil
 	case attachCmdDoneMsg:
 		if msg.err == nil {
+			var ask dialogue // an over-limit folder asks; later lines are dropped
 			if data, err := os.ReadFile(msg.path); err == nil {
 				for i := range m.tabs {
 					if m.tabs[i].ID != msg.tabID {
 						continue
 					}
 					for _, line := range strings.Split(string(data), "\n") {
-						if line = strings.TrimSpace(line); line != "" {
-							m.tabs[i].AddAttachment(compose.ExpandHome(line))
+						if line = strings.TrimSpace(line); line != "" && ask == nil {
+							ask, _ = attachPath(&m.tabs[i], compose.ExpandHome(line))
 						}
 					}
 					break
 				}
 			}
-			m.dialogue = nil // a successful attach closes the prompt
+			m.dialogue = ask // a successful attach closes the prompt
 		} else {
 			// the chooser failed: the error box offers a retry (y
 			// re-runs the command - the tab may have closed meanwhile)
@@ -909,11 +910,14 @@ func (m Model) Update(msg any) (Model, Cmd) {
 		case core.AttachFiles:
 			// the Lua attach_add drain; a successful attach closes the prompt
 			if m.tabIdx > 0 {
+				var ask dialogue
 				for _, p := range e.Paths {
-					m.tabs[m.tabIdx-1].AddAttachment(p)
+					if ask, _ = attachPath(&m.tabs[m.tabIdx-1], p); ask != nil {
+						break
+					}
 				}
-				if d, ok := m.dialogue.(*textDialogue); ok && d.field == "attach" {
-					m.dialogue = nil
+				if d, ok := m.dialogue.(*textDialogue); ask != nil || ok && d.field == "attach" {
+					m.dialogue = ask
 				}
 				m.paint = true
 			}
@@ -4196,10 +4200,11 @@ func (d *fileDialogue) selectEntry(m *Model) (dialogue, Cmd) {
 			return m.filePicker(d.back), nil
 		}
 		if _, err := os.Stat(p); err == nil {
-			if st := &m.tabs[m.tabIdx-1]; st.AddAttachment(p) != nil {
+			ask, err := attachPath(&m.tabs[m.tabIdx-1], p)
+			if err != nil {
 				return d.back, nil
 			}
-			return nil, nil
+			return ask, nil
 		}
 		return d, nil
 	}
@@ -4213,7 +4218,10 @@ func (d *fileDialogue) selectEntry(m *Model) (dialogue, Cmd) {
 		return m.filePicker(d.back), nil
 	}
 	st := &m.tabs[m.tabIdx-1]
-	if st.AddAttachment(path) != nil {
+	if ask, err := attachPath(st, path); err != nil || ask != nil {
+		if ask != nil {
+			return ask, nil
+		}
 		return d.back, nil
 	}
 	// the marked files attach with the commit selection (the t key):
@@ -4225,8 +4233,9 @@ func (d *fileDialogue) selectEntry(m *Model) (dialogue, Cmd) {
 		}
 		sort.Strings(names)
 		for _, n := range names {
-			if st.AddAttachment(filepath.Join(m.fileDir, n)) != nil {
-				break
+			// an over-limit folder asks; the marks after it are dropped
+			if ask, err := attachPath(st, filepath.Join(m.fileDir, n)); err != nil || ask != nil {
+				return ask, nil
 			}
 		}
 	}
@@ -4244,12 +4253,21 @@ func isPathQuery(q string) bool {
 type confirmDialogue struct {
 	label  string
 	action string
-	draft  bool // the abort confirm: d saves the composition and quits
+	draft  bool   // the abort confirm: d saves the composition and quits
+	folder string // a folder over the zip limits: enter zips and attaches it
 }
 
 func (d *confirmDialogue) handle(m *Model, msg KeyPressMsg) (dialogue, Cmd) {
 	switch msg.String() {
 	case "enter":
+		if d.folder != "" {
+			m.dialogue = nil
+			if m.tabIdx > 0 {
+				m.tabs[m.tabIdx-1].AddAttachment(d.folder)
+			}
+			m.paint = true
+			return nil, nil
+		}
 		// the abort phase must survive to dispatchAction: the q that
 		// opened the box armed it, the confirm lands it
 		m.dialogue = nil
@@ -4304,11 +4322,11 @@ func (d *textDialogue) commit(m *Model) (dialogue, Cmd) {
 			}
 			return nil, cmd
 		}
-		path := compose.ExpandHome(input)
-		if st := &m.tabs[m.tabIdx-1]; st.AddAttachment(path) == nil {
-			return nil, nil
+		ask, err := attachPath(&m.tabs[m.tabIdx-1], compose.ExpandHome(input))
+		if err != nil {
+			return d, nil
 		}
-		return d, nil
+		return ask, nil
 	case "command":
 		if input != "" {
 			tid, _, _ := m.cursorThread()
@@ -5117,6 +5135,8 @@ func (m *Model) closeTab(i int, search bool) {
 		i += len(m.tabs)
 	} else {
 		os.Remove(m.tabs[i].BodyPath)
+		// a closed, aborted or drafted composition drops its zipped folders
+		compose.RemoveTemp(m.tabs[i].Attachments)
 		m.tabs = append(m.tabs[:i], m.tabs[i+1:]...)
 	}
 	if m.tabIdx > i {

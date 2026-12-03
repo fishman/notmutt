@@ -90,6 +90,13 @@ func (b *Bus) ClearSendResult(tabID string) {
 	delete(b.sendLast, tabID)
 }
 
+// HasSubscribers reports whether a client is attached to receive events.
+func (b *Bus) HasSubscribers() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return len(b.subs) > 0
+}
+
 // LatestComposeOpened returns the most recent ComposeOpened (insertion
 // order) so a dropped open event still attaches the dialogue.
 func (b *Bus) LatestComposeOpened() (ComposeOpened, bool) {
@@ -235,7 +242,8 @@ type ComposeAttachment struct {
 	Name, Path string
 	Size       int64
 	MimeType   string
-	DraftPart  int // 0 = plain file; > 0 = part (DraftPart-1) of the draft at Path
+	DraftPart  int  // 0 = plain file; > 0 = part (DraftPart-1) of the draft at Path
+	Temp       bool // owned temp file: removed after send
 }
 
 // SendResult reports the send job's outcome to the dialogue (R4): OK

@@ -73,6 +73,7 @@ type Config struct {
 	Notify         Notify                     `toml:"notify"`
 	Crypto         Crypto                     `toml:"crypto"`
 	Attachments    Attachments                `toml:"attachments"`
+	AttachFolder   AttachFolder               `toml:"attach-folder"`
 	MCP            MCP                        `toml:"mcp"`
 	AttachCommands map[string][]string        `toml:"attach-commands"`
 	AI             map[string]AIProvider      `toml:"ai"`
@@ -382,6 +383,13 @@ type Attachments struct {
 	// Layout is the date pattern for a bare-category return: YYYY/MM/DD
 	// tokens, "/"-separated into directories. Empty = no date directory.
 	Layout string `toml:"layout"`
+}
+
+// AttachFolder is [attach-folder]: a folder attached (zipped) past these
+// limits asks first. 0 turns a check off.
+type AttachFolder struct {
+	MaxFiles int `toml:"max-files"`
+	MaxDepth int `toml:"max-depth"`
 }
 
 // DefaultAttachFolder is the [attachments] fallback when folder is
@@ -1327,11 +1335,12 @@ func Default() Config {
 			Folder: DefaultAttachFolder,
 			Layout: "YYYY-MM",
 		},
-		MCP:     MCP{},
-		Palette: defaultPalette(),
-		Theme:   defaultTheme(),
-		HTML:    HTMLSection{DarkMode: "auto"},
-		Export:  ExportSection{Paper: "a4"},
+		AttachFolder: AttachFolder{MaxFiles: 10, MaxDepth: 1},
+		MCP:          MCP{},
+		Palette:      defaultPalette(),
+		Theme:        defaultTheme(),
+		HTML:         HTMLSection{DarkMode: "auto"},
+		Export:       ExportSection{Paper: "a4"},
 	}
 	// the embedded base (base.toml) overlays the Go defaults: the
 	// binding schemes, tag actions, and descriptions are user data,
@@ -1622,6 +1631,9 @@ func validate(cfg Config) error {
 	}
 	if s := cfg.Index.Thread.Sort; !slices.Contains(enumOf(reflect.TypeOf(ThreadBudget{}), "Sort"), s) {
 		return fmt.Errorf("index.thread.sort: must be asc or desc, got %q", s)
+	}
+	if cfg.AttachFolder.MaxFiles < 0 || cfg.AttachFolder.MaxDepth < 0 {
+		return fmt.Errorf("attach-folder: max-files and max-depth must be >= 0 (0 turns the check off)")
 	}
 	if cfg.Refresh.Interval < 0 {
 		return fmt.Errorf("refresh.interval: must be >= 0 minutes (0 disables the poll), got %d", cfg.Refresh.Interval)

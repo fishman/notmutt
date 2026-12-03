@@ -62,14 +62,16 @@ func (p *pasteCollector) feed(ev tcell.Event) (msg any, consumed bool) {
 func (m Model) paste(text string) (Model, Cmd) {
 	attach, _ := m.dialogue.(*textDialogue)
 	if m.mode == "compose" && m.tabIdx > 0 && (m.dialogue == nil || attach != nil && attach.field == "attach") {
-		if paths, ok := compose.DroppedPaths(text, compose.IsFile); ok {
+		if paths, ok := compose.DroppedPaths(text, compose.IsAttachable); ok {
 			st := &m.tabs[m.tabIdx-1]
+			m.dialogue = nil
 			for _, p := range paths {
-				if st.AddAttachment(p) != nil {
+				// an over-limit folder asks; the paths after it are dropped
+				if ask, err := attachPath(st, p); err != nil || ask != nil {
+					m.dialogue = ask
 					break
 				}
 			}
-			m.dialogue = nil
 			return m, nil
 		}
 	}

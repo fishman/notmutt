@@ -23,7 +23,7 @@ func ToEvent(s *State) core.ComposeOpened {
 		ResumePath: s.ResumePath, PGPKey: s.PGPKey, Markdown: s.Markdown,
 	}
 	for _, a := range s.Attachments {
-		e.Attachments = append(e.Attachments, core.ComposeAttachment{Name: a.Name, Path: a.Path, Size: a.Size, MimeType: a.MimeType, DraftPart: a.DraftPart})
+		e.Attachments = append(e.Attachments, core.ComposeAttachment{Name: a.Name, Path: a.Path, Size: a.Size, MimeType: a.MimeType, DraftPart: a.DraftPart, Temp: a.Temp})
 	}
 	return e
 }
@@ -38,7 +38,7 @@ func FromEvent(e core.ComposeOpened) *State {
 		ResumePath: e.ResumePath, PGPKey: e.PGPKey, Markdown: e.Markdown,
 	}
 	for _, a := range e.Attachments {
-		s.Attachments = append(s.Attachments, Attachment{Name: a.Name, Path: a.Path, Size: a.Size, MimeType: a.MimeType, DraftPart: a.DraftPart})
+		s.Attachments = append(s.Attachments, Attachment{Name: a.Name, Path: a.Path, Size: a.Size, MimeType: a.MimeType, DraftPart: a.DraftPart, Temp: a.Temp})
 	}
 	return s
 }

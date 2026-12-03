@@ -389,6 +389,19 @@ path owns its own structure and bypasses the layout below.
 **DD** tokens separated by **/** into directories. Empty adds no date
 directory.
 
+## [attach-folder]
+
+A folder attached in compose (typed, picked or dropped) goes as a zip of
+its tree, a temporary file removed once the mail is sent, saved as a
+draft or aborted. Past either limit it asks first.
+
+**max-files** (integer, default `10`)
+: Regular files in the whole tree. **0** turns the check off.
+
+**max-depth** (integer, default `1`)
+: Subfolder levels below the folder (its direct subfolders are level 1).
+**0** turns the check off.
+
 # CRYPTO
 
 ## [crypto]

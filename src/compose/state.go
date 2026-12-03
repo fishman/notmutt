@@ -7,7 +7,6 @@
 package compose
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -62,6 +61,9 @@ type Attachment struct {
 	// message file and the bytes are its (DraftPart-1)-th attachment
 	// part, streamed at assembly (a resumed draft, a carried forward).
 	DraftPart int
+	// Temp marks a file the client owns (a zipped folder, or its spool
+	// copy): removed after the send or the scheduled delivery.
+	Temp bool
 }
 
 // Security is the dialogue's crypto flag set (R10): none, sign,
@@ -156,15 +158,26 @@ func (s *State) SetSignature(name, body string) {
 	s.Signature, s.SignatureBody = name, body
 }
 
-// AddAttachment stats a path and appends it; directories and missing
-// paths error - the prompt stays open.
+// AddAttachment stats a path and appends it. A directory attaches as a
+// zip of its tree (a temp file, removed after send); missing paths
+// error - the prompt stays open.
 func (s *State) AddAttachment(path string) error {
 	fi, err := os.Stat(path)
 	if err != nil {
 		return err
 	}
 	if fi.IsDir() {
-		return fmt.Errorf("%s: is a directory", path)
+		zp, err := ZipDir(path)
+		if err != nil {
+			return err
+		}
+		zi, err := os.Stat(zp)
+		if err != nil {
+			RemoveTemp([]Attachment{{Path: zp, Temp: true}})
+			return err
+		}
+		s.Attachments = append(s.Attachments, Attachment{Name: filepath.Base(path) + ".zip", Path: zp, Size: zi.Size(), MimeType: MimeTypeOf(zp), Temp: true})
+		return nil
 	}
 	s.Attachments = append(s.Attachments, Attachment{Name: filepath.Base(path), Path: path, Size: fi.Size(), MimeType: MimeTypeOf(path)})
 	return nil

@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -69,20 +70,35 @@ func scheduleDir(cfg config.Config) string {
 // wire date is the send instant. The id is the dialogue's - unique
 // per tab; an O_EXCL create keeps racing instances from colliding on
 // one name.
-func scheduleAt(cfg config.Config, root string, st compose.State, at time.Time) error {
+func scheduleAt(cfg config.Config, root string, st compose.State, at time.Time) (err error) {
 	st.BodyPath = "" // the editor buffer dies with the tab; the body text rides the state
 	st.Phase = 0
 	st.Output = ""
 	if st.Fcc == "" {
 		st.Fcc = sentPath(root, st.Account, cfg.Accounts[st.Account])
 	}
-	m := scheduledMail{At: at.Format(time.RFC3339), State: st}
-	hdr, err := json.Marshal(m)
+	dir := scheduleDir(cfg)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	// zipped folders live in the temp dir, which a reboot clears: the
+	// spool takes its own copies, and the originals go only after the
+	// record is written
+	atts, originals, err := compose.SpoolTemp(dir, st.ID, st.Attachments)
 	if err != nil {
 		return err
 	}
-	dir := scheduleDir(cfg)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	defer func() {
+		if err != nil {
+			compose.RemoveTemp(atts)
+		} else {
+			compose.RemoveTemp(originals)
+		}
+	}()
+	st.Attachments = atts
+	m := scheduledMail{At: at.Format(time.RFC3339), State: st}
+	hdr, err := json.Marshal(m)
+	if err != nil {
 		return err
 	}
 	f, err := os.OpenFile(filepath.Join(dir, st.ID+".pending"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
@@ -116,12 +132,41 @@ func deliverScheduled(env applyEnv, m scheduledMail) error {
 	if st.Fcc == "" {
 		st.Fcc = sentPath(root, st.Account, cfg.Accounts[st.Account])
 	}
+	if missing := compose.MissingAttachments(st.Attachments); len(missing) > 0 {
+		return missingAttachmentsError{names: missing}
+	}
 	var buf bytes.Buffer
 	if err := st.Assemble(&buf); err != nil {
 		return err
 	}
 	_, _, err := deliverSend(env, st, buf.Bytes())
+	if err == nil {
+		compose.RemoveTemp(st.Attachments)
+	}
 	return err
+}
+
+// missingAttachmentsError: a due mail whose attachment file is gone.
+// The mail is not sent without it; sendDue reopens it in the editor.
+type missingAttachmentsError struct{ names []string }
+
+func (e missingAttachmentsError) Error() string {
+	return "attachment missing: " + strings.Join(e.names, ", ")
+}
+
+// reopenMissing turns a due mail with a missing attachment back into an
+// open composition: the spool record leaves, the editor opens with the
+// attachments that remain, and the status line names the missing file.
+func reopenMissing(bus *core.Bus, path string, m scheduledMail, err missingAttachmentsError) {
+	st := m.State
+	st.Attachments = compose.Existing(st.Attachments)
+	if rmErr := os.Remove(path); rmErr != nil {
+		diag.Warn("schedule", "reopen", rmErr.Error())
+		return
+	}
+	st.ID = fmt.Sprintf("%d", time.Now().UnixNano())
+	bus.Publish(compose.ToEvent(&st))
+	bus.Publish(core.ScheduledResult{ID: m.State.ID, At: m.At, OK: false, Err: err})
 }
 
 // scheduledList scans the spool for the list surface (the s key):
@@ -228,6 +273,15 @@ func sendDue(ctx context.Context, env applyEnv, view *core.View) {
 			continue // not due yet
 		}
 		if err := deliverScheduled(env, m); err != nil {
+			var miss missingAttachmentsError
+			if errors.As(err, &miss) {
+				// no client to show the editor: keep the record and try
+				// again on a later tick, so the mail is not lost
+				if bus.HasSubscribers() {
+					reopenMissing(bus, path, m, miss)
+				}
+				continue
+			}
 			bus.Publish(core.ScheduledResult{ID: m.State.ID, At: m.At, OK: false, Err: err})
 			diag.Warn("schedule", "send", m.State.ID, "err", err.Error())
 			continue // stays .pending: retry next tick

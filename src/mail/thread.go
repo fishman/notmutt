@@ -96,7 +96,7 @@ type Message struct {
 	Date      string
 	Subject   string
 	MessageID string
-	To        []string // bare addresses, reply-all prefill
+	To        []string // "Name <addr>" (bare addr when unnamed), the reply prefill
 	Cc        []string
 	ReplyTo   []string
 	// Headers: the full raw header block in file order (the h key),
@@ -179,25 +179,13 @@ func parseMessage(r io.Reader) (*Message, error) {
 	for iter.Next() {
 		m.Headers = append(m.Headers, iter.Key()+": "+iter.Value())
 	}
-	if addrs, err := hdr.AddressList("From"); err == nil && len(addrs) > 0 {
-		m.From = addrs[0].Address
+	if from := addressList(hdr, "From"); len(from) > 0 {
+		m.From = from[0]
 	}
 	m.MessageID = hdr.Get("Message-Id")
-	if addrs, err := hdr.AddressList("To"); err == nil {
-		for _, a := range addrs {
-			m.To = append(m.To, a.Address)
-		}
-	}
-	if addrs, err := hdr.AddressList("Cc"); err == nil {
-		for _, a := range addrs {
-			m.Cc = append(m.Cc, a.Address)
-		}
-	}
-	if addrs, err := hdr.AddressList("Reply-To"); err == nil {
-		for _, a := range addrs {
-			m.ReplyTo = append(m.ReplyTo, a.Address)
-		}
-	}
+	m.To = addressList(hdr, "To")
+	m.Cc = addressList(hdr, "Cc")
+	m.ReplyTo = addressList(hdr, "Reply-To")
 	m.Date = hdr.Get("Date")
 	m.Subject = core.DecodeSubject(hdr.Get("Subject"))
 	var imgBuffered int64

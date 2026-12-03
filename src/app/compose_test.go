@@ -214,7 +214,7 @@ func TestBuildComposeReply(t *testing.T) {
 	if st.Account != "gmail" || st.From != "Bob <bob@example.com>" {
 		t.Fatalf("account/from = %q %q", st.Account, st.From)
 	}
-	if len(st.To) != 1 || st.To[0] != "alice@example.com" {
+	if len(st.To) != 1 || st.To[0] != "Alice <alice@example.com>" {
 		t.Fatalf("To = %v", st.To)
 	}
 	if st.MessageID != "<m1@example.com>" || st.OriginalID != "<m1@example.com>" {
@@ -224,7 +224,7 @@ func TestBuildComposeReply(t *testing.T) {
 		t.Fatalf("Fcc = %q, want the derived sent folder", st.Fcc)
 	}
 
-	if st := buildCompose(cfg, view, msg, "reply-all", root); st.Mode != compose.ModeReplyAll || len(st.Cc) != 1 || st.Cc[0] != "carole@example.com" {
+	if st := buildCompose(cfg, view, msg, "reply-all", root); st.Mode != compose.ModeReplyAll || len(st.Cc) != 1 || st.Cc[0] != "Carole <carole@example.com>" {
 		t.Fatalf("reply-all must exclude the own address: %+v", st)
 	}
 	if st := buildCompose(cfg, view, msg, "forward", root); len(st.To) != 0 {
@@ -333,7 +333,7 @@ func TestReplyPrefillFetchesThreadFromIndexRow(t *testing.T) {
 	if st == nil || err != nil {
 		t.Fatalf("index-row reply must fetch the thread and build: st=%v err=%v", st, err)
 	}
-	if len(st.To) != 1 || st.To[0] != "dave@example.com" {
+	if len(st.To) != 1 || st.To[0] != "Dave <dave@example.com>" {
 		t.Fatalf("To = %v, want the newest message's sender", st.To)
 	}
 	if st.OriginalID != "<m2@example.com>" {
@@ -408,7 +408,7 @@ func TestReplyPrefillFallsThroughBrokenNewest(t *testing.T) {
 	if st.OriginalID != "<m1@example.com>" {
 		t.Fatalf("OriginalID = %q, want the older parseable message", st.OriginalID)
 	}
-	if len(st.To) != 1 || st.To[0] != "alice@example.com" {
+	if len(st.To) != 1 || st.To[0] != "Alice <alice@example.com>" {
 		t.Fatalf("To = %v", st.To)
 	}
 }

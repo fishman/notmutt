@@ -5,7 +5,6 @@ package app
 
 import (
 	"fmt"
-	netmail "net/mail"
 	"sort"
 	"strings"
 
@@ -122,10 +121,7 @@ func threadSenders(msgs []core.Message, own []string) []string {
 // bareLower is the message author's bare lowercased address; a parse
 // failure keeps the trimmed raw text.
 func bareLower(s string) string {
-	if a, err := netmail.ParseAddress(s); err == nil {
-		return strings.ToLower(strings.TrimSpace(a.Address))
-	}
-	return strings.ToLower(strings.TrimSpace(s))
+	return strings.ToLower(mail.AddrSpec(s))
 }
 
 // wrapEmail hard-wraps text at width, the email norm: every newline run

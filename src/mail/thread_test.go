@@ -283,13 +283,13 @@ func TestParseMessageHeaders(t *testing.T) {
 	if m.MessageID != "<abc123@example.com>" {
 		t.Fatalf("MessageID = %q", m.MessageID)
 	}
-	if m.From != "alice@example.com" {
+	if m.From != "Alice <alice@example.com>" {
 		t.Fatalf("From = %q", m.From)
 	}
-	if len(m.To) != 2 || m.To[0] != "bob@example.com" || m.To[1] != "carol@example.org" {
+	if len(m.To) != 2 || m.To[0] != "Bob <bob@example.com>" || m.To[1] != "Carol <carol@example.org>" {
 		t.Fatalf("To = %v", m.To)
 	}
-	if len(m.Cc) != 1 || m.Cc[0] != "dave@example.net" {
+	if len(m.Cc) != 1 || m.Cc[0] != "Dave <dave@example.net>" {
 		t.Fatalf("Cc = %v", m.Cc)
 	}
 	if len(m.Parts) != 2 || m.Parts[0].Body != "body line one" {

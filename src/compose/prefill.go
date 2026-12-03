@@ -129,25 +129,26 @@ func ReplyAll(orig core.Message, parsed *mail.Message, account, from, own string
 	return s
 }
 
-// replyAllCc builds the Cc: the own address (EqualFold on the mailbox
-// part - addresses arrive as bare addr-specs) never lands in it,
+// replyAllCc builds the Cc: the own address (EqualFold on the addr-spec;
+// entries may carry display names) never lands in it,
 // entries appear once, and To entries are not repeated.
 func replyAllCc(to, cc []string, own string, inTo []string) []string {
 	var out []string
 	for _, a := range append(append([]string{}, to...), cc...) {
-		if a == "" || strings.EqualFold(a, own) {
+		spec := mail.AddrSpec(a)
+		if a == "" || strings.EqualFold(spec, own) {
 			continue
 		}
 		dup := false
 		for _, o := range out {
-			if strings.EqualFold(a, o) {
+			if strings.EqualFold(spec, mail.AddrSpec(o)) {
 				dup = true
 				break
 			}
 		}
 		if !dup {
 			for _, t := range inTo {
-				if strings.EqualFold(a, t) {
+				if strings.EqualFold(spec, mail.AddrSpec(t)) {
 					dup = true
 					break
 				}

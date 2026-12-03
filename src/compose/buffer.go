@@ -24,14 +24,30 @@ func BodyWithSig(body, sigBody string) string {
 }
 
 // SplitAddrs splits an address list on commas and drops blanks - the
-// one canonical list parse for the compose field editors (DRY).
+// one canonical list parse for the compose field editors (DRY). A comma
+// inside a quoted display name ("Doe, John" <j@x>) is not a separator.
 func SplitAddrs(s string) []string {
 	var out []string
-	for _, a := range strings.Split(s, ",") {
+	add := func(a string) {
 		if a = strings.TrimSpace(a); a != "" {
 			out = append(out, a)
 		}
 	}
+	start, quoted, escaped := 0, false, false
+	for i, r := range s {
+		switch {
+		case escaped:
+			escaped = false
+		case r == '\\' && quoted:
+			escaped = true
+		case r == '"':
+			quoted = !quoted
+		case r == ',' && !quoted:
+			add(s[start:i])
+			start = i + 1
+		}
+	}
+	add(s[start:])
 	return out
 }
 

@@ -265,3 +265,30 @@ func TestQuoteDepthCap(t *testing.T) {
 		}
 	}
 }
+
+// TestReplyKeepsDisplayNames: the reply To and the reply-all Cc carry the
+// names from the original; the own address still drops by its addr-spec
+// and duplicates still collapse when only the name differs.
+func TestReplyKeepsDisplayNames(t *testing.T) {
+	orig, parsed := fixture()
+	parsed.From = "Alice <alice@example.com>"
+	parsed.To = []string{"Bob <bob@example.com>", "Carol <Carol@Example.org>"}
+	parsed.Cc = []string{"bob@example.com", "alice@example.com"}
+	s := ReplyAll(orig, parsed, "gmail", "Carol <carol@example.org>", "carol@example.org", "gmail", "bob")
+	if len(s.To) != 1 || s.To[0] != "Alice <alice@example.com>" {
+		t.Fatalf("To = %v", s.To)
+	}
+	if len(s.Cc) != 1 || s.Cc[0] != "Bob <bob@example.com>" {
+		t.Fatalf("Cc = %v", s.Cc)
+	}
+}
+
+// TestSplitAddrsKeepsQuotedNames: a comma inside a quoted display name
+// (a prefilled reply recipient) is not a list separator.
+func TestSplitAddrsKeepsQuotedNames(t *testing.T) {
+	got := SplitAddrs(`"Doe, John" <john@example.com>, Bob <bob@example.com>,, alice@example.com`)
+	want := []string{`"Doe, John" <john@example.com>`, "Bob <bob@example.com>", "alice@example.com"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("SplitAddrs = %q, want %q", got, want)
+	}
+}

@@ -59,11 +59,7 @@ func ParseDraft(path string) (*Draft, error) {
 	for name, dst := range map[string]*[]string{
 		"To": &d.To, "Cc": &d.Cc, "Bcc": &d.Bcc, "Reply-To": &d.ReplyTo,
 	} {
-		if addrs, err := hdr.AddressList(name); err == nil {
-			for _, a := range addrs {
-				*dst = append(*dst, a.Address)
-			}
-		}
+		*dst = addressList(hdr, name)
 	}
 	d.Subject = core.DecodeSubject(hdr.Get("Subject"))
 	ord := 0

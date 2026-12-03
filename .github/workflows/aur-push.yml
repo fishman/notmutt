@@ -50,7 +50,7 @@ jobs:
           chmod 600 "$HOME/.ssh/aur"
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           rm -rf /tmp/aur-notmutt
-          git clone "ssh://aur@aur.archlinux.org/notmutt.git" /tmp/aur-notmutt
+          git clone --branch master "ssh://aur@aur.archlinux.org/notmutt.git" /tmp/aur-notmutt
           old="$(sed -n 's/^[[:space:]]*pkgver = //p' /tmp/aur-notmutt/.SRCINFO | sed -n '1p')"
           if [[ ! "$old" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "AUR .SRCINFO has no valid pkgver" >&2

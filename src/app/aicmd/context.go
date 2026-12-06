@@ -5,7 +5,6 @@ package aicmd
 
 import (
 	"fmt"
-	netmail "net/mail"
 	"os"
 	"path/filepath"
 	"slices"
@@ -182,14 +181,7 @@ func writeHTMLText(b *strings.Builder, body string, limit int) {
 // senderOf is the message's bare sender address (the notmuch author); a
 // parse failure falls back to the raw author text.
 func senderOf(m core.Message) string {
-	return bareAddr(m.Author)
-}
-
-func bareAddr(s string) string {
-	if a, err := netmail.ParseAddress(s); err == nil {
-		return a.Address
-	}
-	return strings.TrimSpace(s)
+	return mail.AddrSpec(m.Author)
 }
 
 // dateOf renders the message timestamp as a readable local time.
@@ -202,7 +194,7 @@ func participants(msgs []core.Message, own []string) []string {
 	seen := map[string]bool{}
 	var out []string
 	for _, m := range msgs {
-		a := strings.ToLower(bareAddr(m.Author))
+		a := strings.ToLower(mail.AddrSpec(m.Author))
 		if a == "" || isOwn(a, own) {
 			continue
 		}

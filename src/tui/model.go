@@ -2198,8 +2198,8 @@ type summary struct {
 	// leaving the summary parks it back under that surface (nil when the
 	// summary opened from the index - nothing was displaced).
 	mailHome *core.View
-	first    bool // the first delta replaces the placeholder line
-	done     bool // the stream settled (error or success): a new job may replace it
+	text     string // the streamed Markdown source, re-rendered on every delta
+	done     bool   // the stream settled (error or success): a new job may replace it
 }
 
 // parkedOpen is a non-active index surface's retained open: the pager
@@ -2229,7 +2229,7 @@ func (m *Model) onAiStarted(e core.AiStarted) {
 	if m.mode == "pager" && m.pager != nil && pagerThreadID(m.pager) == e.ThreadID {
 		mailID = pagerMsgID(m.pager)
 	}
-	s := &summary{jobID: e.JobID, threadID: e.ThreadID, msgID: mailID, first: true}
+	s := &summary{jobID: e.JobID, threadID: e.ThreadID, msgID: mailID}
 	s.pager = newPager(e.ThreadID, mailID, []core.Line{{Text: i18n.T("summarizing...")}})
 	w, h := m.pagerSize()
 	s.pager.setSize(w, h, m.styles)
@@ -2258,12 +2258,8 @@ func (m *Model) onAiChunk(e core.AiChunk) {
 	if m.summary == nil || e.JobID != m.summary.jobID {
 		return
 	}
-	if m.summary.first {
-		// the first delta replaces the placeholder line
-		m.summary.first = false
-		m.summary.pager.setLines(nil)
-	}
-	m.summary.pager.appendText(e.Text)
+	m.summary.text += e.Text
+	m.summary.pager.rerender(markdownLines(m.summary.text, m.summary.pager.width))
 	m.paint = true
 }
 

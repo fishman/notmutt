@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -62,88 +63,94 @@ func TestPagerPGP(t *testing.T) {
 	}
 }
 
-// TestAppendTextWraps pins the AI summary stream's wrap (the one
-// exception to the truncate-never-wrap rule): a streamed delta wraps to
-// the window width, a newline keeps a blank line, and a partial delta
-// extends the last open line in place. The invariant that matters is
-// layout stability: the same text arriving whole or token-fragmented
-// lands on the SAME rows - a chunk boundary must never add or drop a
-// word or a separator. (pagerText cannot round-trip wrapped text: the
-// inter-row separator space is legitimately consumed by the wrap.)
-func TestAppendTextWraps(t *testing.T) {
+// markdownTexts is the row text of a rendered summary, in order.
+func markdownTexts(lines []core.Line) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = l.Text
+	}
+	return out
+}
+
+// TestMarkdownWraps pins word wrap: rows fit the width and keep every
+// word in order.
+func TestMarkdownWraps(t *testing.T) {
 	const width = 12
 	want := []string{"The quick", "brown fox", "jumps over", "the lazy dog"}
-	assertRows := func(p *pager, msg string) {
-		t.Helper()
-		got := make([]string, len(p.lines))
-		for i, l := range p.lines {
-			got[i] = l.Text
-			if w := runewidth.StringWidth(l.Text); w > width {
-				t.Errorf("%s: line %d %q exceeds width %d", msg, i, l.Text, width)
-			}
+	lines := markdownLines("The quick brown fox jumps over the lazy dog", width)
+	got := markdownTexts(lines)
+	if !slices.Equal(got, want) {
+		t.Fatalf("rows = %q, want %q", got, want)
+	}
+	for i, l := range lines {
+		if w := runewidth.StringWidth(l.Text); w > width {
+			t.Errorf("row %d %q exceeds width %d", i, l.Text, width)
 		}
-		if len(got) != len(want) {
-			t.Fatalf("%s: rows = %q, want %q", msg, got, want)
-		}
-		for i := range want {
-			if got[i] != want[i] {
-				t.Fatalf("%s: rows = %q, want %q", msg, got, want)
-			}
-		}
-	}
-	// one streamed delta
-	p := &pager{width: width}
-	p.appendText("The quick brown fox jumps over the lazy dog")
-	assertRows(p, "single delta")
-	// fragmented across deltas - the trailing space on the open line must
-	// survive the wrap or the next word concatenates to the last
-	p = &pager{width: width}
-	for _, d := range []string{"The quick ", "brown fox ", "jumps over the lazy ", "dog"} {
-		p.appendText(d)
-	}
-	assertRows(p, "fragmented")
-	// a complete line closes and a blank line survives
-	p = &pager{width: width}
-	p.appendText("para one\n\npara two\n")
-	if got, want := pagerText(p), "para one\n\npara two\n"; got != want {
-		t.Fatalf("newlines: pagerText = %q, want %q", got, want)
-	}
-	// an overlong word hard-breaks
-	p = &pager{width: 5}
-	p.appendText("supercalifragilistic")
-	for i, l := range p.lines {
-		if w := runewidth.StringWidth(l.Text); w > 5 {
-			t.Errorf("hard-break line %d %q exceeds width 5", i, l.Text)
-		}
-	}
-	if got, want := pagerText(p), "supercalifragilistic"; got != want {
-		t.Fatalf("hard-break reassembly = %q, want %q", got, want)
-	}
-	// width <= 0 never wraps
-	p = &pager{width: 0}
-	p.appendText("one long line that stays put")
-	if len(p.lines) != 1 {
-		t.Fatalf("width 0 must not wrap, got %d lines", len(p.lines))
 	}
 }
 
-// TestAppendTextNewlineClosesOpen pins the streamed-newline garble (the
-// AI summary line-split bug): the splitter may deliver a partial line,
-// then a delta whose newline should CLOSE that open line. The text
-// before the newline must land on the open line, never a fresh row - a
-// dangling open line absorbs the next delta's text ("yet" + "**Next"
-// -> "yet**Next", the reported symptom).
-func TestAppendTextNewlineClosesOpen(t *testing.T) {
-	p := &pager{width: 40}
-	p.appendText("No replies; no action taken yet")
-	p.appendText(".\n\n**Next steps:**")
-	first := strings.TrimSuffix(p.lines[0].Text, "\n")
-	if !strings.HasSuffix(first, "yet.") {
-		t.Fatalf("the newline must close the open line, got %q", first)
+// TestMarkdownInlineMarkup pins that emphasis becomes styled runs and the
+// markup characters are consumed.
+func TestMarkdownInlineMarkup(t *testing.T) {
+	lines := markdownLines("**Next steps:** the *plan* is `x`", 0)
+	if len(lines) != 1 || lines[0].Text != "Next steps: the plan is x" {
+		t.Fatalf("lines = %+v", lines)
 	}
-	for _, l := range p.lines {
-		if l.Text == ".\n" {
-			t.Fatal("the period must close the open line, not become its own row")
+	var bold, italic strings.Builder
+	for _, r := range lines[0].Runs {
+		if r.Attrs&core.AttrBold != 0 {
+			bold.WriteString(r.Text)
 		}
+		if r.Attrs&core.AttrItalic != 0 {
+			italic.WriteString(r.Text)
+		}
+	}
+	if strings.ReplaceAll(bold.String(), " ", "") != "Nextsteps:" || italic.String() != "plan" {
+		t.Fatalf("bold %q italic %q, runs %+v", bold.String(), italic.String(), lines[0].Runs)
+	}
+}
+
+// TestMarkdownBlocks pins headings, bullets, nested bullets, numbered
+// items and the blank rows between blocks.
+func TestMarkdownBlocks(t *testing.T) {
+	src := "## Summary\n\n- one\n- two\n  - nested\n\n1. first"
+	want := []string{"Summary", "", "• one", "• two", "  • nested", "", "1. first"}
+	lines := markdownLines(src, 40)
+	if got := markdownTexts(lines); !slices.Equal(got, want) {
+		t.Fatalf("rows = %q, want %q", got, want)
+	}
+	if lines[0].Runs[0].Attrs&core.AttrBold == 0 {
+		t.Fatalf("heading must be bold: %+v", lines[0].Runs)
+	}
+}
+
+// TestMarkdownQuoteAndCode pins the quote bar (quote depth colors the row)
+// and that code rows keep their text unwrapped.
+func TestMarkdownQuoteAndCode(t *testing.T) {
+	src := "> quoted line\n\n```\nx := 1\n```"
+	lines := markdownLines(src, 40)
+	want := []string{"│ quoted line", "", "    x := 1"}
+	if got := markdownTexts(lines); !slices.Equal(got, want) {
+		t.Fatalf("rows = %q, want %q", got, want)
+	}
+	if lines[0].Quoted != 1 {
+		t.Fatalf("quote depth = %d, want 1", lines[0].Quoted)
+	}
+}
+
+// TestMarkdownHardWrapsLongWord pins that a word wider than the row breaks
+// on rune boundaries without losing text.
+func TestMarkdownHardWrapsLongWord(t *testing.T) {
+	const width = 5
+	lines := markdownLines("supercalifragilistic", width)
+	var joined string
+	for i, l := range lines {
+		if w := runewidth.StringWidth(l.Text); w > width {
+			t.Errorf("row %d %q exceeds width %d", i, l.Text, width)
+		}
+		joined += l.Text
+	}
+	if joined != "supercalifragilistic" {
+		t.Fatalf("hard-break reassembly = %q", joined)
 	}
 }

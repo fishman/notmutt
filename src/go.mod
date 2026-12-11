@@ -25,7 +25,7 @@ require (
 	github.com/yuin/goldmark v1.8.7
 	github.com/yuin/goldmark-highlighting/v2 v2.0.0-20230729083705-37449abec8cc
 	github.com/yuin/gopher-lua v1.1.2
-	go.etcd.io/bbolt v1.5.0
+	go.etcd.io/bbolt v1.5.1
 	go.mozilla.org/pkcs7 v0.10.0
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0

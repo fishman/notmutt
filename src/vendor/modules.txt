@@ -117,7 +117,7 @@ github.com/google/uuid
 # github.com/lucasb-eyer/go-colorful v1.4.1
 ## explicit; go 1.12
 github.com/lucasb-eyer/go-colorful
-# github.com/mark3labs/mcp-go v1.7.0
+# github.com/mark3labs/mcp-go v1.9.0
 ## explicit; go 1.25.5
 github.com/mark3labs/mcp-go/client
 github.com/mark3labs/mcp-go/client/transport
@@ -257,6 +257,9 @@ golang.org/x/text/message/catalog
 golang.org/x/text/runes
 golang.org/x/text/transform
 golang.org/x/text/unicode/norm
+# golang.org/x/time v0.14.0
+## explicit; go 1.24.0
+golang.org/x/time/rate
 # github.com/fishman/notmutt/lib/xdg => ./lib/xdg
 # github.com/fishman/notmutt/lib/localipc => ./lib/localipc
 # github.com/fishman/notmutt/lib/tui => ../lib/tui

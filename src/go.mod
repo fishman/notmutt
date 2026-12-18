@@ -17,7 +17,7 @@ require (
 	github.com/gdamore/tcell/v3 v3.6.0
 	github.com/gen2brain/beeep v0.12.0
 	github.com/godbus/dbus/v5 v5.2.4
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.9.0
 	github.com/mattn/go-runewidth v0.0.31
 	github.com/mattn/go-sixel v0.0.14
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
@@ -65,6 +65,7 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
+	golang.org/x/time v0.14.0 // indirect
 )
 
 replace github.com/fishman/notmutt/lib/xdg => ./lib/xdg
